@@ -5,8 +5,8 @@ import { useMemo, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Banknote, CheckCircle2, Minus, Plus, Printer, Receipt, Search, ShoppingBag, Sparkles, Trash2, Wallet } from "lucide-react";
-import { StrukDialog } from "@/components/ggs-struk";
-import { buatStruk, type Struk } from "@/lib/ggs-struk";
+import { KertasStruk, StrukDialog, TombolStruk } from "@/components/ggs-struk";
+import { buatStruk, poinStruk, type Struk } from "@/lib/ggs-struk";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import CONTENT from "@/data/ggs-hair-studio-content.json";
@@ -104,6 +104,12 @@ export function KasirGgs({ studio, diskon }: { studio: Studio; diskon: GgsDiscou
     onSuccess: () => void qc.invalidateQueries({ queryKey: ["ggs-sales"] }),
   });
   const kurang = bayar === "tunai" && uang < total;
+  const draf: Struk = {
+    no: "DRAF", waktu: new Intl.DateTimeFormat("id-ID", { timeZone: "Asia/Jakarta", dateStyle: "medium" }).format(new Date()),
+    studio, pelanggan, karyawan: namaStaf(staf[studio]), bayar, total,
+    items: baris.map((b) => ({ name: b.name, qty: b.qty, price: b.price, subtotal: b.price * b.qty })),
+    diterima: bayar === "tunai" ? uang : total, kembali: bayar === "tunai" ? kembalian(total, uang) : 0, poin: poinStruk(total),
+  };
   const jumlahItem = baris.reduce((n, b) => n + b.qty, 0);
   const cepat = [...new Set([total, Math.ceil(total / 50000) * 50000, Math.ceil(total / 100000) * 100000])].filter((v) => v > 0).slice(0, 3);
 
@@ -283,6 +289,19 @@ export function KasirGgs({ studio, diskon }: { studio: Studio; diskon: GgsDiscou
           </Button>
           {kurang && !!baris.length && <p className="mt-2 text-xs opacity-60">Isi uang diterima minimal sebesar total.</p>}
           {pesan && <div role="status" className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-black/[.03] p-2.5 text-sm font-medium"><span>{pesan}</span>{struk && <Button type="button" size="sm" variant="outline" onClick={() => setStruk({ ...struk })}><Printer />Struk</Button>}</div>}
+        </div>
+      </div>
+
+      <div className={`${kartu} mt-6`} data-testid="kasir-preview-bill">
+        <div className="grid items-start gap-5 md:grid-cols-[260px_minmax(0,1fr)]">
+          <KertasStruk struk={struk ?? draf} />
+          <div className="space-y-3">
+            <h2 className="text-lg font-semibold">Preview bill</h2>
+            <p className="text-sm opacity-70">{struk ? `Struk transaksi terakhir (${struk.no}). Mulai pesanan baru untuk melihat draf berikutnya.` : "Bill ikut berubah saat Anda menambah layanan. Bisa dicetak, diunduh PDF, atau dikirim ke WhatsApp pelanggan."}</p>
+            <TombolStruk struk={struk ?? draf} disabled={!struk && !baris.length} />
+            {struk && baris.length > 0 && <Button type="button" variant="ghost" size="sm" onClick={() => setStruk(null)}>Tampilkan draf pesanan sekarang</Button>}
+            <p className="text-xs opacity-60">Bagi hasil karyawan tidak pernah tercetak di bill.</p>
+          </div>
         </div>
       </div>
 
