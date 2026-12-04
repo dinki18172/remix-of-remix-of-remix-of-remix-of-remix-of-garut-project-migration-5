@@ -1,8 +1,10 @@
+import { KonfirmasiHapus } from "@/components/ggs-konfirmasi-hapus";
+import { BackupGgs } from "@/components/ggs-admin-backup";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState, type CSSProperties, type FormEvent } from "react";
-import { Calculator, UserCheck, HandCoins, LayoutDashboard, Menu, ReceiptText, TicketPercent, X, LogOut, Plus, Trash2, Save, ExternalLink } from "lucide-react";
+import { Calculator, DatabaseBackup, UserCheck, HandCoins, LayoutDashboard, Menu, ReceiptText, TicketPercent, X, LogOut, Plus, Trash2, Save, ExternalLink } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -84,6 +86,7 @@ const MENU = [
   { id: "transaksi", grup: "LAPORAN", label: "Transaksi", info: "Lihat semua transaksi, edit data lama dan keterangan, hapus, atau unduh datanya.", Icon: ReceiptText },
   { id: "bagi", grup: "LAPORAN", label: "Bagi hasil karyawan", info: "Bagian tiap karyawan dari transaksi kasir. Tidak termasuk tagihan pelanggan.", Icon: HandCoins },
   { id: "dashboard", grup: "LAPORAN", label: "Dashboard", info: "Omzet dan transaksi kasir per periode, untuk Cowok dan Cewek.", Icon: LayoutDashboard },
+  { id: "backup", grup: "LAPORAN", label: "Backup data", info: "Unduh semua data GGS ke satu file, atau pulihkan dari file backup.", Icon: DatabaseBackup },
   { id: "diskon", grup: "WEB GGS", label: "Diskon", info: "Promo yang tampil di beranda dan halaman diskon.", Icon: TicketPercent },
 ] as const;
 type MenuId = (typeof MENU)[number]["id"];
@@ -167,7 +170,7 @@ function EditorGgs() {
         <div className={`mx-auto px-4 py-6 lg:px-8 ${tab === "kasir" || tab === "karyawan" || tab === "bagi" || tab === "dashboard" || tab === "transaksi" ? "max-w-[1760px]" : "max-w-5xl"}`}>
           <h1 className="text-2xl font-semibold">{aktif.label}</h1>
           <p className="mt-1 text-sm text-[#6b5a4a]">{aktif.info}</p>
-          {tab === "dashboard" ? <DashboardGgs /> : tab === "transaksi" ? <TransaksiGgs diskon={diskon} /> : <>
+          {tab === "backup" ? <BackupGgs /> : tab === "dashboard" ? <DashboardGgs /> : tab === "transaksi" ? <TransaksiGgs diskon={diskon} /> : <>
           <div className="my-5 inline-flex gap-1 rounded-full bg-white p-1" role="tablist" aria-label="Studio">
             {STUDIO.map((t) => (
               <button key={t.id} type="button" role="tab" aria-selected={studio === t.id} onClick={() => setStudio(t.id)} data-testid={`ggs-admin-studio-${t.id}`}
@@ -271,7 +274,9 @@ function EditorJadwal({ awal, studio }: { awal: Jadwal; studio: Studio }) {
                       {st.off.map((d) => (
                         <li key={d} className="flex items-center gap-1 rounded-full bg-[#f1e6d8] px-3 py-1 text-sm">
                           Libur {d}
-                          <button type="button" aria-label={`Hapus libur ${d}`} onClick={() => ubah(m.id, { off: st.off!.filter((x) => x !== d) })}><Trash2 className="size-3.5" /></button>
+                          <KonfirmasiHapus judul="Hapus tanggal libur?" keterangan={`Libur ${d} dihapus. Tekan Simpan perubahan agar tersimpan.`} onHapus={() => ubah(m.id, { off: st.off!.filter((x) => x !== d) })}>
+                            <button type="button" aria-label={`Hapus libur ${d}`}><Trash2 className="size-3.5" /></button>
+                          </KonfirmasiHapus>
                         </li>
                       ))}
                     </ul>
@@ -329,7 +334,9 @@ function EditorDiskon({ awal, studio }: { awal: Diskon[]; studio: Studio }) {
                 );
               })}
               <span className="text-xs text-[#8a7b6c]">(kosong = setiap hari)</span>
-              <Button type="button" variant="ghost" size="sm" className="ml-auto text-red-700" onClick={() => setList(list.filter((_, k) => k !== i))}><Trash2 />Hapus</Button>
+              <KonfirmasiHapus judul="Hapus diskon ini?" keterangan={`"${d.title || "Diskon tanpa judul"}" dihapus dari daftar. Tekan Simpan perubahan agar hilang dari web GGS.`} onHapus={() => setList(list.filter((_, k) => k !== i))}>
+                <Button type="button" variant="ghost" size="sm" className="ml-auto text-red-700"><Trash2 />Hapus</Button>
+              </KonfirmasiHapus>
             </div>
           </div>
         ))}

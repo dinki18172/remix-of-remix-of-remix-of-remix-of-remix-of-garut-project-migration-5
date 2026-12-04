@@ -250,3 +250,46 @@ export const semuaPenjualanGgs = createServerFn({ method: "GET" })
     }
     return sales;
   });
+
+// Menu "Backup data": download everything GGS admin owns, and put a backup file back.
+export const unduhBackupGgs = createServerFn({ method: "GET" }).handler(async () => {
+  await wajibAdmin();
+  const { GGS_BACKUP_FORMAT } = await import("./ggs-backup");
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { data: cms, error } = await supabaseAdmin.from("ggs_cms").select("key, data");
+  if (error) throw new Error("Backup belum bisa dibuat. Coba lagi.");
+  const transaksi: unknown[] = [];
+  for (let dari = 0; ; dari += 1000) {
+    const { data, error: e } = await supabaseAdmin.from("ggs_sales").select("*").order("created_at").range(dari, dari + 999);
+    if (e) throw new Error("Backup belum bisa dibuat. Coba lagi.");
+    transaksi.push(...(data ?? []));
+    if (!data || data.length < 1000) break;
+  }
+  const pengaturan: Record<string, unknown> = {};
+  for (const r of cms ?? []) if (r.key === "jadwal" || r.key === "diskon") pengaturan[r.key] = r.data;
+  return JSON.stringify({ format: GGS_BACKUP_FORMAT, dibuat: new Date().toISOString(), pengaturan, transaksi });
+});
+
+export const pulihkanBackupGgs = createServerFn({ method: "POST" })
+  .inputValidator((input: unknown) => z.object({ teks: z.string().min(2).max(50_000_000) }).parse(input))
+  .handler(async ({ data }) => {
+    await wajibAdmin();
+    const { bacaBackupGgs } = await import("./ggs-backup");
+    const r = bacaBackupGgs(data.teks);
+    if (!r.ok) throw new Error(r.pesan);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const now = new Date().toISOString();
+    const { jadwal, diskon } = r.backup.pengaturan;
+    const rows = [...(jadwal ? [{ key: "jadwal", data: jadwal, updated_at: now }] : []), ...(diskon ? [{ key: "diskon", data: diskon, updated_at: now }] : [])];
+    if (rows.length) {
+      const { error } = await supabaseAdmin.from("ggs_cms").upsert(rows);
+      if (error) throw new Error("Pengaturan gagal dipulihkan. Coba lagi.");
+    }
+    const sales = r.backup.transaksi.map((s) => ({ ...s, items: s.items as never }));
+    for (let i = 0; i < sales.length; i += 500) {
+      // Existing transactions are kept as they are; only missing ones come back.
+      const { error } = await supabaseAdmin.from("ggs_sales").upsert(sales.slice(i, i + 500), { onConflict: "id", ignoreDuplicates: true });
+      if (error) throw new Error("Transaksi gagal dipulihkan. Coba lagi.");
+    }
+    return { pengaturan: rows.length, transaksi: sales.length };
+  });

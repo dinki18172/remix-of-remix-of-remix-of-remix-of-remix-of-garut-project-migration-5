@@ -1,3 +1,4 @@
+import { KonfirmasiHapus } from "@/components/ggs-konfirmasi-hapus";
 // GGS admin CMS, menu "Kasir": pick services from the studio's price list, take payment, and keep
 // the day's transactions (saved in Lovable Cloud, so every device signed in as admin sees the same list).
 import { useMemo, useState } from "react";
@@ -269,8 +270,9 @@ export function KasirGgs({ studio, diskon }: { studio: Studio; diskon: GgsDiscou
               </div>
               <div className="flex shrink-0 items-center gap-3">
                 <div className="text-right"><p className="text-sm font-bold">{rupiah(s.total)}</p><p className="text-xs uppercase text-[#8a7b6c]">{s.payment}{s.discountId ? " · Diskon" : ""}</p>{!!s.share?.amount && <p className="text-xs text-[#8a7b6c]">Bagi hasil {rupiah(s.share.amount)}</p>}</div>
-                <button type="button" aria-label={`Batalkan transaksi ${jam(s.createdAt)}`} disabled={hapus.isPending} className="grid size-8 place-items-center text-red-700"
-                  onClick={() => { if (window.confirm("Batalkan transaksi ini?")) hapus.mutate(s.id); }}><Trash2 className="size-4" /></button>
+                <KonfirmasiHapus judul="Batalkan transaksi ini?" keterangan={`${jam(s.createdAt)} · ${s.customer || "Pelanggan"} · ${rupiah(s.total)}. Transaksi dihapus dan tidak bisa dikembalikan.`} tombol="Ya, batalkan" onHapus={() => hapus.mutate(s.id)}>
+                  <button type="button" aria-label={`Batalkan transaksi ${jam(s.createdAt)}`} disabled={hapus.isPending} className="grid size-8 place-items-center text-red-700"><Trash2 className="size-4" /></button>
+                </KonfirmasiHapus>
               </div>
             </li>
           ))}

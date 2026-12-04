@@ -3,7 +3,7 @@
 import { useMemo, useState, type FormEvent } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Download, Pencil, Plus, Search, Trash2 } from "lucide-react";
+import { Download, Eye, Pencil, Plus, Search, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -11,7 +11,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { batalkanPenjualanGgs, semuaPenjualanGgs, ubahPenjualanGgs } from "@/lib/ggs-admin.functions";
 import { kembalian, rupiah, totalPenjualan, type GgsSale, type GgsSaleItem } from "@/lib/ggs-kasir";
-import { formatWaktuTransaksi, gabungWaktuJakarta, transaksiKeCsv, waktuTransaksiJakarta } from "@/lib/ggs-transaksi";
+import { formatWaktuTransaksi, gabungWaktuJakarta, waktuTransaksiJakarta } from "@/lib/ggs-transaksi";
 import { deliverFile } from "@/lib/download";
 import { discountDateAllowed, jakartaToday, type GgsDiscount } from "../../scripts/ggs-hair-studio/diskon";
 import { TEAM_GROUPS } from "../../scripts/ggs-hair-studio/team-data";
@@ -49,6 +49,7 @@ export function TransaksiGgs({ diskon }: { diskon: GgsDiscount[] }) {
   const [to, setTo] = useState("");
   const [draft, setDraft] = useState<Draft | null>(null);
   const [targetHapus, setTargetHapus] = useState<GgsSale | null>(null);
+  const [detail, setDetail] = useState<GgsSale | null>(null);
   const [pesan, setPesan] = useState("");
 
   const q = useQuery({
@@ -89,12 +90,22 @@ export function TransaksiGgs({ diskon }: { diskon: GgsDiscount[] }) {
     onError: () => setPesan("Transaksi gagal dihapus. Coba lagi."),
   });
 
-  const unduh = () => {
-    const csv = transaksiKeCsv(sales, namaStaf);
-    const blob = new Blob(["\ufeff", csv], { type: "text/csv;charset=utf-8" });
+  const [menyiapkan, setMenyiapkan] = useState<"" | "excel" | "pdf">("");
+  const unduh = async (jenis: "excel" | "pdf") => {
     const rentang = from || to ? `${from || "awal"}-sampai-${to || jakartaToday()}` : "semua";
-    void deliverFile(blob, `transaksi-ggs-${rentang}.csv`)
-      .then(() => setPesan(`${sales.length} transaksi disiapkan untuk diunduh.`))
+    const periode = from || to ? `${from || "awal"} s.d. ${to || jakartaToday()}` : "Semua transaksi";
+    setMenyiapkan(jenis); setPesan("");
+    try {
+      const { transaksiKeExcel, transaksiKePdf } = await import("@/lib/ggs-ekspor");
+      const blob = jenis === "excel" ? await transaksiKeExcel(sales, { namaStaf, periode }) : await transaksiKePdf(sales, { namaStaf, periode });
+      setSiapUnduh({ blob, nama: `transaksi-ggs-${rentang}.${jenis === "excel" ? "xlsx" : "pdf"}` });
+    } catch { setPesan("File belum berhasil dibuat. Coba lagi."); } finally { setMenyiapkan(""); }
+  };
+  const [siapUnduh, setSiapUnduh] = useState<{ blob: Blob; nama: string } | null>(null);
+  const simpanFile = () => {
+    if (!siapUnduh) return;
+    void deliverFile(siapUnduh.blob, siapUnduh.nama)
+      .then(() => { setPesan(`${sales.length} transaksi diunduh sebagai ${siapUnduh.nama}.`); setSiapUnduh(null); })
       .catch(() => setPesan("Unduhan belum berhasil. Coba lagi."));
   };
   const reset = () => { setCari(""); setStudio("semua"); setBayar("semua"); setFrom(""); setTo(""); };
@@ -129,7 +140,9 @@ export function TransaksiGgs({ diskon }: { diskon: GgsDiscount[] }) {
           <p className="text-sm text-[#6b5a4a]"><strong className="text-[#2b2118]">{sales.length}</strong> transaksi · <strong className="text-[#2b2118]">{rupiah(total)}</strong>{sales.length !== semua.length ? ` · difilter dari ${semua.length}` : ""}</p>
           <div className="flex flex-wrap gap-2">
             <Button type="button" variant="outline" size="sm" onClick={reset}>Atur ulang filter</Button>
-            <Button type="button" size="sm" onClick={unduh} disabled={!sales.length} data-testid="transaksi-unduh"><Download />Unduh CSV</Button>
+            <Button type="button" size="sm" variant="outline" onClick={() => void unduh("excel")} disabled={!sales.length || !!menyiapkan}><Download />{menyiapkan === "excel" ? "Menyiapkan…" : "Excel"}</Button>
+            <Button type="button" size="sm" variant="outline" onClick={() => void unduh("pdf")} disabled={!sales.length || !!menyiapkan}><Download />{menyiapkan === "pdf" ? "Menyiapkan…" : "PDF"}</Button>
+            {siapUnduh && <Button type="button" size="sm" onClick={simpanFile} data-testid="transaksi-unduh"><Download />Unduh {siapUnduh.nama}</Button>}
           </div>
         </div>
       </div>
@@ -140,15 +153,15 @@ export function TransaksiGgs({ diskon }: { diskon: GgsDiscount[] }) {
       ) : !sales.length ? <p className="mt-5 rounded-xl bg-white p-6 text-sm text-[#8a7b6c]">Tidak ada transaksi yang cocok dengan filter.</p> : (
         <>
           <div className={`${kartu} mt-4 hidden overflow-hidden lg:block`}>
-            <div className="grid grid-cols-[155px_minmax(240px,1fr)_155px_110px_130px_90px] gap-3 border-b border-[#eadfce] bg-[#faf7f1] px-4 py-3 text-xs font-semibold text-[#8a7b6c]">
+            <div className="grid grid-cols-[155px_minmax(240px,1fr)_155px_110px_130px_150px] gap-3 border-b border-[#eadfce] bg-[#faf7f1] px-4 py-3 text-xs font-semibold text-[#8a7b6c]">
               <span>Tanggal & jam</span><span>Pelanggan & layanan</span><span>Studio</span><span>Pembayaran</span><span className="text-right">Total</span><span className="text-center">Aksi</span>
             </div>
             <ul data-testid="transaksi-list-desktop" className="divide-y divide-[#f1e6d8]">
-              {sales.map((s) => <BarisDesktop key={s.id} sale={s} diskon={diskon} onEdit={() => bukaEdit(s)} onDelete={() => setTargetHapus(s)} />)}
+              {sales.map((s) => <BarisDesktop key={s.id} sale={s} diskon={diskon} onDetail={() => setDetail(s)} onEdit={() => bukaEdit(s)} onDelete={() => setTargetHapus(s)} />)}
             </ul>
           </div>
           <ul className="mt-4 space-y-3 lg:hidden" data-testid="transaksi-list">
-            {sales.map((s) => <BarisPonsel key={s.id} sale={s} diskon={diskon} onEdit={() => bukaEdit(s)} onDelete={() => setTargetHapus(s)} />)}
+            {sales.map((s) => <BarisPonsel key={s.id} sale={s} diskon={diskon} onDetail={() => setDetail(s)} onEdit={() => bukaEdit(s)} onDelete={() => setTargetHapus(s)} />)}
           </ul>
         </>
       )}
@@ -156,6 +169,12 @@ export function TransaksiGgs({ diskon }: { diskon: GgsDiscount[] }) {
       <Dialog open={!!draft} onOpenChange={(open) => { if (!open && !simpan.isPending) setDraft(null); }}>
         <DialogContent className="max-h-[92dvh] max-w-3xl overflow-y-auto bg-[#fffdf9] p-4 sm:p-6" data-testid="transaksi-edit-dialog">
           {draft && <FormEdit draft={draft} setDraft={setDraft} diskon={diskon} pending={simpan.isPending} onSubmit={(e) => { e.preventDefault(); setPesan(""); simpan.mutate(); }} />}
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={!!detail} onOpenChange={(open) => { if (!open) setDetail(null); }}>
+        <DialogContent className="max-h-[92dvh] max-w-lg overflow-y-auto bg-[#fffdf9]">
+          {detail && <DetailTransaksi sale={detail} diskon={diskon} onEdit={() => { const d = detail; setDetail(null); bukaEdit(d); }} onDelete={() => { const d = detail; setDetail(null); setTargetHapus(d); }} />}
         </DialogContent>
       </Dialog>
 
@@ -180,29 +199,30 @@ function InfoTransaksi({ sale, diskon }: { sale: GgsSale; diskon: GgsDiscount[] 
   </>;
 }
 
-function TombolAksi({ sale, onEdit, onDelete }: { sale: GgsSale; onEdit: () => void; onDelete: () => void }) {
+function TombolAksi({ sale, onDetail, onEdit, onDelete }: { sale: GgsSale; onDetail: () => void; onEdit: () => void; onDelete: () => void }) {
   return <div className="flex items-center justify-center gap-1">
+    <button type="button" aria-label={`Detail transaksi ${sale.customer || formatWaktuTransaksi(sale.createdAt)}`} onClick={onDetail} className="grid size-9 place-items-center rounded-lg border border-[#d8c9b8] text-[#6b5a4a]"><Eye className="size-4" /></button>
     <button type="button" aria-label={`Edit transaksi ${sale.customer || formatWaktuTransaksi(sale.createdAt)}`} data-testid={`transaksi-edit-${sale.id}`} onClick={onEdit} className="grid size-9 place-items-center rounded-lg border border-[#d8c9b8] text-[#6b5a4a]"><Pencil className="size-4" /></button>
     <button type="button" aria-label={`Hapus transaksi ${sale.customer || formatWaktuTransaksi(sale.createdAt)}`} onClick={onDelete} className="grid size-9 place-items-center rounded-lg border border-red-200 text-red-700"><Trash2 className="size-4" /></button>
   </div>;
 }
 
-function BarisDesktop({ sale: s, diskon, onEdit, onDelete }: { sale: GgsSale; diskon: GgsDiscount[]; onEdit: () => void; onDelete: () => void }) {
-  return <li className="grid grid-cols-[155px_minmax(240px,1fr)_155px_110px_130px_90px] items-center gap-3 px-4 py-3" data-testid={`transaksi-row-${s.id}`}>
+function BarisDesktop({ sale: s, diskon, onDetail, onEdit, onDelete }: { sale: GgsSale; diskon: GgsDiscount[]; onDetail: () => void; onEdit: () => void; onDelete: () => void }) {
+  return <li className="grid grid-cols-[155px_minmax(240px,1fr)_155px_110px_130px_150px] items-center gap-3 px-4 py-3" data-testid={`transaksi-row-${s.id}`}>
     <p className="text-xs font-medium">{formatWaktuTransaksi(s.createdAt)}</p>
     <div className="min-w-0"><p className="truncate text-sm font-semibold">{s.customer || "Pelanggan"}</p><InfoTransaksi sale={s} diskon={diskon} /></div>
     <p className={`text-xs font-semibold ${s.studio === "wanita" ? "text-[#d81b72]" : "text-[#111111]"}`}>{labelStudio(s.studio)}</p>
     <p className="text-xs uppercase">{s.payment}<span className="mt-0.5 block normal-case text-[#8a7b6c]">Diterima {rupiah(s.paid)}</span></p>
-    <p className="text-right text-sm font-bold">{rupiah(s.total)}</p><TombolAksi sale={s} onEdit={onEdit} onDelete={onDelete} />
+    <p className="text-right text-sm font-bold">{rupiah(s.total)}</p><TombolAksi sale={s} onDetail={onDetail} onEdit={onEdit} onDelete={onDelete} />
   </li>;
 }
 
-function BarisPonsel({ sale: s, diskon, onEdit, onDelete }: { sale: GgsSale; diskon: GgsDiscount[]; onEdit: () => void; onDelete: () => void }) {
+function BarisPonsel({ sale: s, diskon, onDetail, onEdit, onDelete }: { sale: GgsSale; diskon: GgsDiscount[]; onDetail: () => void; onEdit: () => void; onDelete: () => void }) {
   return <li className={`${kartu} p-4`} data-testid={`transaksi-row-${s.id}`}>
     <div className="flex items-start justify-between gap-3"><div><p className="text-xs text-[#8a7b6c]">{formatWaktuTransaksi(s.createdAt)}</p><p className="mt-0.5 font-semibold">{s.customer || "Pelanggan"}</p></div><p className="shrink-0 font-bold">{rupiah(s.total)}</p></div>
     <InfoTransaksi sale={s} diskon={diskon} />
     <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[#f1e6d8] pt-3">
-      <p className={`text-xs font-semibold ${s.studio === "wanita" ? "text-[#d81b72]" : "text-[#111111]"}`}>{labelStudio(s.studio)} · {s.payment.toUpperCase()}</p><TombolAksi sale={s} onEdit={onEdit} onDelete={onDelete} />
+      <p className={`text-xs font-semibold ${s.studio === "wanita" ? "text-[#d81b72]" : "text-[#111111]"}`}>{labelStudio(s.studio)} · {s.payment.toUpperCase()}</p><TombolAksi sale={s} onDetail={onDetail} onEdit={onEdit} onDelete={onDelete} />
     </div>
   </li>;
 }
@@ -243,4 +263,28 @@ function FormEdit({ draft, setDraft, diskon, pending, onSubmit }: { draft: Draft
     <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl bg-white p-4"><div><p className="text-xs text-[#8a7b6c]">Total setelah perubahan</p><p className="text-xl font-bold" data-testid="edit-total">{rupiah(total)}</p>{draft.payment === "tunai" && <p className="text-xs text-[#6b5a4a]">Kembalian {rupiah(kembalian(total, dibayar))}</p>}</div><Button type="submit" disabled={pending || !total || kurang || !draft.date || !draft.time} data-testid="edit-simpan">{pending ? "Menyimpan…" : "Simpan perubahan"}</Button></div>
     {kurang && <p className="mt-2 text-xs text-red-700">Uang diterima minimal sebesar total.</p>}
   </form>;
+}
+
+function DetailTransaksi({ sale: s, diskon, onEdit, onDelete }: { sale: GgsSale; diskon: GgsDiscount[]; onEdit: () => void; onDelete: () => void }) {
+  const promo = diskon.find((d) => d.id === s.discountId);
+  const baris: [string, string][] = [
+    ["Tanggal & jam", formatWaktuTransaksi(s.createdAt)], ["Studio", labelStudio(s.studio)], ["Pelanggan", s.customer || "-"],
+    ["Karyawan", namaStaf(s.staffId) || "-"], ["Cara bayar", s.payment.toUpperCase()], ["Uang diterima", rupiah(s.paid)],
+    ["Kembalian", rupiah(kembalian(s.total, s.paid))], ["Diskon", s.discountId ? promo?.title ?? s.discountId : "-"],
+    ["Bagi hasil karyawan", s.share?.amount ? `${rupiah(s.share.amount)}${s.share.type === "persen" ? ` (${s.share.value}%)` : ""} — tidak masuk tagihan` : "-"],
+    ["Keterangan", s.note || "-"], ["ID transaksi", s.id],
+  ];
+  return <>
+    <DialogHeader><DialogTitle>Detail transaksi</DialogTitle><DialogDescription>{s.customer || "Pelanggan"} · {rupiah(s.total)}</DialogDescription></DialogHeader>
+    <div className="rounded-xl border border-[#eadfce] bg-white">
+      <ul className="divide-y divide-[#f1e6d8]">
+        {s.items.map((i, k) => <li key={k} className="flex justify-between gap-3 px-3 py-2 text-sm"><span className="min-w-0">{i.name}{i.qty > 1 ? ` ×${i.qty}` : ""}</span><span className="shrink-0">{rupiah(i.price * i.qty)}</span></li>)}
+      </ul>
+      <p className="flex justify-between border-t border-[#eadfce] px-3 py-2 font-bold"><span>Total tagihan</span><span>{rupiah(s.total)}</span></p>
+    </div>
+    <dl className="grid grid-cols-[minmax(0,10rem)_minmax(0,1fr)] gap-x-3 gap-y-2 text-sm">
+      {baris.map(([l, v]) => <div key={l} className="contents"><dt className="text-[#8a7b6c]">{l}</dt><dd className="break-words">{v}</dd></div>)}
+    </dl>
+    <div className="flex justify-end gap-2"><Button variant="outline" onClick={onEdit}><Pencil />Edit</Button><Button variant="outline" className="text-red-700" onClick={onDelete}><Trash2 />Hapus</Button></div>
+  </>;
 }
