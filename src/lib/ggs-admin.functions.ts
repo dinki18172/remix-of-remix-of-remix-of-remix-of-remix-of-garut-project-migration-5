@@ -80,7 +80,7 @@ export const aturStatusKaryawanGgs = createServerFn({ method: "POST" })
     const { data: row, error: bacaError } = await supabaseAdmin.from("ggs_cms").select("data").eq("key", "jadwal").maybeSingle();
     if (bacaError) throw new Error("Jadwal belum bisa dimuat. Coba lagi.");
     const jadwal = ggsScheduleSchema.parse(row?.data ?? bawaanJadwal);
-    if (!jadwal.staff.some((s) => s.id === data.staffId)) throw new Error("Karyawan belum punya jadwal. Isi dulu di menu Jadwal karyawan.");
+    if (!jadwal.staff.some((s) => s.id === data.staffId)) throw new Error("Karyawan belum punya jadwal. Isi dulu di Karyawan › Jadwal tetap.");
     const { error } = await supabaseAdmin.from("ggs_cms")
       .upsert({ key: "jadwal", data: aturJamTerisi(jadwal, data.staffId, data.date, data.times, today), updated_at: new Date().toISOString() });
     if (error) throw new Error("Gagal menyimpan. Coba lagi.");

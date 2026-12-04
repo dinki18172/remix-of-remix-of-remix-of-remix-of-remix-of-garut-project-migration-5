@@ -2,7 +2,7 @@ import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState, type CSSProperties, type FormEvent } from "react";
-import { Calculator, CalendarDays, UserCheck, HandCoins, LayoutDashboard, Menu, ReceiptText, TicketPercent, X, LogOut, Plus, Trash2, Save, ExternalLink } from "lucide-react";
+import { Calculator, UserCheck, HandCoins, LayoutDashboard, Menu, ReceiptText, TicketPercent, X, LogOut, Plus, Trash2, Save, ExternalLink } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -79,13 +79,12 @@ const STUDIO: { id: Studio; label: string; nama: string; aksen: string; aksenTua
 ];
 
 const MENU = [
-  { id: "kasir", label: "Kasir", info: "Catat pembayaran pelanggan. Transaksi tersimpan dan sama di semua perangkat admin.", Icon: Calculator },
-  { id: "status", label: "Status karyawan", info: "Tandai karyawan yang sedang penuh, lalu buka lagi saat sudah kosong. Pelanggan melihatnya di jadwal web GGS.", Icon: UserCheck },
-  { id: "bagi", label: "Bagi hasil karyawan", info: "Bagian tiap karyawan dari transaksi kasir. Tidak termasuk tagihan pelanggan.", Icon: HandCoins },
-  { id: "transaksi", label: "Transaksi", info: "Lihat semua transaksi, edit data lama dan keterangan, hapus, atau unduh datanya.", Icon: ReceiptText },
-  { id: "dashboard", label: "Dashboard", info: "Omzet dan transaksi kasir per periode, untuk Cowok dan Cewek.", Icon: LayoutDashboard },
-  { id: "jadwal", label: "Jadwal karyawan", info: "Hari masuk, jam kerja, dan tanggal libur tiap karyawan.", Icon: CalendarDays },
-  { id: "diskon", label: "Diskon", info: "Promo yang tampil di beranda dan halaman diskon.", Icon: TicketPercent },
+  { id: "kasir", grup: "HARIAN", label: "Kasir", info: "Catat pembayaran pelanggan. Transaksi tersimpan dan sama di semua perangkat admin.", Icon: Calculator },
+  { id: "karyawan", grup: "HARIAN", label: "Karyawan", info: "Hari ini: tandai karyawan penuh atau buka lagi. Jadwal tetap: hari masuk, jam kerja, dan libur. Pelanggan melihat keduanya di jadwal web GGS.", Icon: UserCheck },
+  { id: "transaksi", grup: "LAPORAN", label: "Transaksi", info: "Lihat semua transaksi, edit data lama dan keterangan, hapus, atau unduh datanya.", Icon: ReceiptText },
+  { id: "bagi", grup: "LAPORAN", label: "Bagi hasil karyawan", info: "Bagian tiap karyawan dari transaksi kasir. Tidak termasuk tagihan pelanggan.", Icon: HandCoins },
+  { id: "dashboard", grup: "LAPORAN", label: "Dashboard", info: "Omzet dan transaksi kasir per periode, untuk Cowok dan Cewek.", Icon: LayoutDashboard },
+  { id: "diskon", grup: "WEB GGS", label: "Diskon", info: "Promo yang tampil di beranda dan halaman diskon.", Icon: TicketPercent },
 ] as const;
 type MenuId = (typeof MENU)[number]["id"];
 
@@ -95,6 +94,7 @@ function EditorGgs() {
   const keluar = useServerFn(keluarAdminGgs);
   const [tab, setTab] = useState<MenuId>("kasir");
   const [studio, setStudio] = useState<Studio>("pria");
+  const [subKaryawan, setSubKaryawan] = useState<"status" | "jadwal">("status");
   const warna = STUDIO.find((t) => t.id === studio) ?? STUDIO[0]!;
   const [open, setOpen] = useState(false); // phone and tablet drawer
   const [sembunyi, setSembunyi] = useState(false); // wide screens: sidebar tucked away for more room
@@ -120,10 +120,11 @@ function EditorGgs() {
           </div>
         </div>
         <nav className="flex-1 space-y-5 overflow-y-auto px-3 py-5" aria-label="Menu admin GGS">
-          <section>
-            <p className="mb-2 px-3 text-[10px] font-bold tracking-[.2em] text-[#a99680]">KELOLA</p>
+          {(["HARIAN", "LAPORAN", "WEB GGS"] as const).map((grup) => (
+          <section key={grup}>
+            <p className="mb-2 px-3 text-[10px] font-bold tracking-[.2em] text-[#a99680]">{grup}</p>
             <div className="space-y-0.5">
-              {MENU.map(({ id, label, Icon }) => {
+              {MENU.filter((m) => m.grup === grup).map(({ id, label, Icon }) => {
                 const on = tab === id;
                 return (
                   <button key={id} type="button" aria-current={on ? "page" : undefined} onClick={() => { setTab(id); setOpen(false); }}
@@ -135,8 +136,9 @@ function EditorGgs() {
               })}
             </div>
           </section>
+          ))}
           <section>
-            <p className="mb-2 px-3 text-[10px] font-bold tracking-[.2em] text-[#a99680]">WEB</p>
+            <p className="sr-only">Tautan</p>
             <a href="/ggs-hair-studio/" className={`${item} text-[#d7cbbc] hover:bg-white/10 hover:text-white`}>
               <ExternalLink size={16} strokeWidth={1.8} /><span className="flex-1">Lihat web GGS</span>
             </a>
@@ -162,7 +164,7 @@ function EditorGgs() {
           <span className="text-[#a28b70]">GGS Hair Studio</span><span className="text-[#c5b8a7]">/</span>
           <span className="truncate font-semibold text-[#564535]">{aktif.label}</span>
         </div>
-        <div className={`mx-auto px-4 py-6 lg:px-8 ${tab === "kasir" || tab === "status" || tab === "bagi" || tab === "dashboard" || tab === "transaksi" ? "max-w-[1760px]" : "max-w-5xl"}`}>
+        <div className={`mx-auto px-4 py-6 lg:px-8 ${tab === "kasir" || tab === "karyawan" || tab === "bagi" || tab === "dashboard" || tab === "transaksi" ? "max-w-[1760px]" : "max-w-5xl"}`}>
           <h1 className="text-2xl font-semibold">{aktif.label}</h1>
           <p className="mt-1 text-sm text-[#6b5a4a]">{aktif.info}</p>
           {tab === "dashboard" ? <DashboardGgs /> : tab === "transaksi" ? <TransaksiGgs diskon={diskon} /> : <>
@@ -176,10 +178,17 @@ function EditorGgs() {
               </button>
             ))}
           </div>
-          {tab === "kasir" ? <KasirGgs studio={studio} diskon={diskon} /> : tab === "bagi" ? <BagiHasilGgs studio={studio} /> : q.isLoading ? <p>Memuat…</p> : q.isError ? <p role="alert">Data belum bisa dimuat. Muat ulang halaman.</p> : tab === "status" ? (
-            <StatusKaryawanGgs studio={studio} jadwal={jadwal} />
-          ) : tab === "jadwal" ? (
-            <EditorJadwal key={row("jadwal")?.updatedAt ?? "bawaan"} studio={studio} awal={jadwal} />
+          {tab === "kasir" ? <KasirGgs studio={studio} diskon={diskon} /> : tab === "bagi" ? <BagiHasilGgs studio={studio} /> : q.isLoading ? <p>Memuat…</p> : q.isError ? <p role="alert">Data belum bisa dimuat. Muat ulang halaman.</p> : tab === "karyawan" ? (<>
+            <div className="mb-4 flex w-fit overflow-hidden rounded-lg border border-[#d8c9b8] bg-white text-sm font-semibold" role="tablist" aria-label="Bagian karyawan">
+              {([["status", "Hari ini · penuh / kosong"], ["jadwal", "Jadwal tetap"]] as const).map(([id, l]) => (
+                <button key={id} type="button" role="tab" aria-selected={subKaryawan === id} onClick={() => setSubKaryawan(id)}
+                  className={`px-4 py-2 ${subKaryawan === id ? "bg-[#2b2118] text-white" : "bg-white text-[#6b5a4a] hover:bg-[#f5f1e9]"}`}>{l}</button>
+              ))}
+            </div>
+            {subKaryawan === "status"
+              ? <StatusKaryawanGgs studio={studio} jadwal={jadwal} />
+              : <EditorJadwal key={row("jadwal")?.updatedAt ?? "bawaan"} studio={studio} awal={jadwal} />}
+          </>
           ) : (
             <EditorDiskon studio={studio} awal={diskon} />
           )}

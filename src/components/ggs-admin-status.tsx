@@ -74,7 +74,7 @@ export function StatusKaryawanGgs({ studio, jadwal }: { studio: Studio; jadwal: 
                 </span>
               </div>
               {st.status === "libur" ? (
-                <p className="mt-3 text-sm text-[#8a7b6c]">Tidak masuk di hari ini. Ubah hari masuk di menu Jadwal karyawan.</p>
+                <p className="mt-3 text-sm text-[#8a7b6c]">Tidak masuk di hari ini. Ubah hari masuk di Karyawan › Jadwal tetap.</p>
               ) : st.status === "selesai" ? (
                 <p className="mt-3 text-sm text-[#8a7b6c]">Jam kerja hari ini sudah lewat. Pilih hari lain di atas.</p>
               ) : (
