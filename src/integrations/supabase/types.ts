@@ -473,6 +473,9 @@ export type Database = {
           note: string
           paid: number
           payment: string
+          share_amount: number
+          share_type: string
+          share_value: number
           staff_id: string
           studio: string
           total: number
@@ -487,6 +490,9 @@ export type Database = {
           note?: string
           paid: number
           payment: string
+          share_amount?: number
+          share_type?: string
+          share_value?: number
           staff_id?: string
           studio: string
           total: number
@@ -500,6 +506,9 @@ export type Database = {
           note?: string
           paid?: number
           payment?: string
+          share_amount?: number
+          share_type?: string
+          share_value?: number
           staff_id?: string
           studio?: string
           total?: number

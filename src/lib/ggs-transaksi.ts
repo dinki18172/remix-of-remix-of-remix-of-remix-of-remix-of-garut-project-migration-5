@@ -35,7 +35,7 @@ const csvText = (value: string) => {
 
 /** One row per transaction; semicolons and a BOM open cleanly in Indonesian Excel. */
 export function transaksiKeCsv(sales: GgsSale[], namaStaf: (id: string) => string = (id) => id) {
-  const header = ["ID", "Tanggal", "Jam", "Studio", "Pelanggan", "Karyawan", "Layanan", "Jumlah item", "Total", "Cara bayar", "Uang diterima", "Kembalian", "ID diskon", "Keterangan"];
+  const header = ["ID", "Tanggal", "Jam", "Studio", "Pelanggan", "Karyawan", "Layanan", "Jumlah item", "Total", "Cara bayar", "Uang diterima", "Kembalian", "ID diskon", "Keterangan", "Bagi hasil karyawan", "Aturan bagi hasil"];
   const rows = sales.map((s) => {
     const waktu = waktuTransaksiJakarta(s.createdAt);
     const cells = [
@@ -44,6 +44,7 @@ export function transaksiKeCsv(sales: GgsSale[], namaStaf: (id: string) => strin
       csvText(s.items.map((i) => `${i.name}${i.qty > 1 ? ` x${i.qty}` : ""}`).join(", ")),
       String(s.items.reduce((sum, i) => sum + i.qty, 0)), String(s.total), csvText(s.payment.toUpperCase()),
       String(s.paid), String(kembalian(s.total, s.paid)), csvText(s.discountId ?? ""), csvText(s.note),
+      String(s.share?.amount ?? 0), csvText(!s.share ? "" : s.share.type === "persen" ? `${s.share.value}%` : "Rupiah"),
     ];
     return cells.join(";");
   });

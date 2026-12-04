@@ -16,6 +16,13 @@ export const ggsScheduleSchema = z.object({
   }).refine((s) => s.from < s.to, { message: "Jam selesai harus setelah jam mulai" })).max(60),
 });
 
+/** Menu "Status karyawan": the hours one employee has taken on one day (empty = all free again). */
+export const ggsStatusSchema = z.object({
+  staffId: z.string().min(1).max(60),
+  date,
+  times: z.array(time).max(100),
+});
+
 export const ggsDiscountSchema = z.object({
   id: z.string().min(1).max(60),
   audience: z.enum(["pria", "wanita"]),

@@ -153,5 +153,9 @@
 - [x] Admin GGS: kasir dilebarkan, dinamis di semua layar
 - [x] Admin GGS: dashboard transaksi (omzet, grafik, layanan terlaris, Cowok vs Cewek)
 - [x] Kaitkan pengambilan diskon ke admin CMS GGS agar bisa diklik dan tercatat
+- [x] Menu Status karyawan: tandai penuh / buka lagi kosong per karyawan dan per jam, langsung tersimpan
+- [x] Kasir: bagi hasil karyawan diisi admin (persen atau rupiah), tidak masuk tagihan pelanggan
+- [x] Menu Bagi hasil karyawan: rekap bagian tiap karyawan per periode
+- [x] Kalkulator kasir dibuat jelas (tagihan, uang diterima, kembalian, bagi hasil terpisah)
 - [ ] Menu Transaksi: lihat semua transaksi, cari/filter, edit lengkap dan keterangan, hapus permanen, unduh CSV
 - [ ] Edit tanggal dan jam transaksi agar data lama bisa dimasukkan sesuai waktu aslinya

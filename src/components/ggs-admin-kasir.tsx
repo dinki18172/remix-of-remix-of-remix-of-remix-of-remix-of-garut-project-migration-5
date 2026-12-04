@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import CONTENT from "@/data/ggs-hair-studio-content.json";
 import { batalkanPenjualanGgs, catatPenjualanGgs, daftarPenjualanGgs } from "@/lib/ggs-admin.functions";
-import { kembalian, ringkasanPenjualan, rupiah, totalPenjualan, type GgsSale } from "@/lib/ggs-kasir";
+import { bagiHasil, kembalian, ringkasanPenjualan, rupiah, totalPenjualan, type GgsSale, type GgsShare } from "@/lib/ggs-kasir";
 import { activeDiscounts, discountDateAllowed, discountOfferPrice, discountPrice, jakartaToday, type GgsDiscount } from "../../scripts/ggs-hair-studio/diskon";
 import { TEAM_GROUPS } from "../../scripts/ggs-hair-studio/team-data";
 
@@ -39,6 +39,7 @@ export function KasirGgs({ studio, diskon }: { studio: Studio; diskon: GgsDiscou
   const [pelanggan, setPelanggan] = useState("");
   const [staf, setStaf] = useState<Record<Studio, string>>({ pria: "", wanita: "" });
   const [bayar, setBayar] = useState<Bayar>("tunai");
+  const [bagi, setBagi] = useState<{ type: GgsShare["type"]; value: string }>({ type: "persen", value: "" });
   const [diterima, setDiterima] = useState("");
   const [lain, setLain] = useState({ name: "", price: "" });
   const [pesan, setPesan] = useState("");
@@ -48,6 +49,10 @@ export function KasirGgs({ studio, diskon }: { studio: Studio; diskon: GgsDiscou
   const baris = keranjang[studio];
   const total = totalPenjualan(baris);
   const uang = angka(diterima);
+  // Employee share: typed by the admin, taken from the studio's takings, never added to the bill.
+  const nilaiBagi = bagi.type === "persen" ? Math.min(100, Math.max(0, Number(bagi.value) || 0)) : Math.min(total, angka(bagi.value));
+  const share: GgsShare | undefined = staf[studio] && nilaiBagi > 0 ? { type: bagi.type, value: nilaiBagi } : undefined;
+  const bagian = bagiHasil(total, share);
   const anggota = TEAM_GROUPS.find((g) => g.id === studio)?.members ?? [];
   const diskonAktif = activeDiscounts(diskon, today).filter((d) => d.audience === studio && discountDateAllowed(d, today));
   const layanan = useMemo(() => LAYANAN.filter((s) => s.audience === studio), [studio]);
@@ -77,12 +82,13 @@ export function KasirGgs({ studio, diskon }: { studio: Studio; diskon: GgsDiscou
       return catat({ data: {
         studio, customer: pelanggan, staffId: staf[studio], payment: bayar, paid: bayar === "tunai" ? uang : total, note: "",
         ...(discountId ? { discountId } : {}),
+        ...(share ? { share } : {}),
         items: baris.map(({ name, price, qty }) => ({ name, price, qty })),
       } });
     },
     onSuccess: (r) => {
-      setPesan(`Transaksi ${rupiah(r.total)} tersimpan.${bayar === "tunai" && uang > r.total ? ` Kembalian ${rupiah(kembalian(r.total, uang))}.` : ""}`);
-      setKeranjang((k) => ({ ...k, [studio]: [] })); setPelanggan(""); setDiterima("");
+      setPesan(`Transaksi ${rupiah(r.total)} tersimpan.${bayar === "tunai" && uang > r.total ? ` Kembalian ${rupiah(kembalian(r.total, uang))}.` : ""}${r.bagian > 0 ? ` Bagi hasil ${namaStaf(staf[studio])} ${rupiah(r.bagian)} dicatat.` : ""}`);
+      setKeranjang((k) => ({ ...k, [studio]: [] })); setPelanggan(""); setDiterima(""); setBagi((b) => ({ ...b, value: "" }));
       setTanggal(jakartaToday());
       void qc.invalidateQueries({ queryKey: ["ggs-sales"] });
     },
@@ -184,6 +190,21 @@ export function KasirGgs({ studio, diskon }: { studio: Studio; diskon: GgsDiscou
                 {anggota.map((m) => <option key={m.id} value={m.id}>{m.name ?? m.role}</option>)}
               </select>
             </label>
+            <div data-testid="kasir-bagi-hasil">
+              <p className="text-sm">Bagi hasil karyawan <span className="text-xs text-[#8a7b6c]">(opsional, tidak masuk tagihan)</span></p>
+              <div className="mt-1 flex gap-2">
+                <div className="grid shrink-0 grid-cols-2 overflow-hidden rounded-lg border border-[#d8c9b8]" role="group" aria-label="Jenis bagi hasil">
+                  {([["persen", "%"], ["rupiah", "Rp"]] as const).map(([id, label]) => (
+                    <button key={id} type="button" aria-pressed={bagi.type === id} aria-label={id === "persen" ? "Persen" : "Rupiah"} onClick={() => { setBagi({ type: id, value: "" }); setPesan(""); }}
+                      className={`h-9 w-11 text-sm font-semibold ${bagi.type === id ? "bg-(--ggs-aksen) text-white" : "text-[#6b5a4a]"}`}>{label}</button>
+                  ))}
+                </div>
+                <Input type="number" min={0} max={bagi.type === "persen" ? 100 : undefined} value={bagi.value} disabled={!staf[studio]}
+                  onChange={(e) => { setBagi({ ...bagi, value: e.target.value }); setPesan(""); }}
+                  aria-label="Nilai bagi hasil karyawan" placeholder={bagi.type === "persen" ? "mis. 40" : "mis. 25000"} className="h-9 min-w-0 flex-1" />
+              </div>
+              {!staf[studio] && <p className="mt-1 text-xs text-[#8a7b6c]">Pilih karyawan dulu untuk mengisi bagi hasil.</p>}
+            </div>
             <div>
               <p className="text-sm">Cara bayar</p>
               <div className="mt-1 grid grid-cols-3 gap-1.5">
@@ -200,10 +221,27 @@ export function KasirGgs({ studio, diskon }: { studio: Studio; diskon: GgsDiscou
               </div>
             )}
           </div>
-          <dl className="mt-4 space-y-1 border-t border-[#eadfce] pt-3">
-            <div className="flex items-baseline justify-between"><dt className="text-sm">Total</dt><dd className="text-2xl font-bold text-(--ggs-aksen)" data-testid="kasir-total">{rupiah(total)}</dd></div>
-            {bayar === "tunai" && <div className="flex items-baseline justify-between text-sm"><dt>Kembalian</dt><dd className="font-semibold" data-testid="kasir-kembalian">{rupiah(kembalian(total, uang))}</dd></div>}
-          </dl>
+          <div className="mt-4 rounded-xl border border-[#eadfce] bg-[#fbf7f0] p-3" data-testid="kasir-kalkulator">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-[#8a7b6c]">Tagihan pelanggan</p>
+            <dl className="mt-1.5 space-y-1">
+              <div className="flex items-baseline justify-between gap-3 text-sm"><dt>{baris.reduce((n, b) => n + b.qty, 0)} item</dt><dd className="font-semibold">{rupiah(total)}</dd></div>
+              <div className="flex items-baseline justify-between gap-3 border-t border-[#eadfce] pt-1.5"><dt className="text-sm font-semibold">Total dibayar pelanggan</dt><dd className="text-2xl font-bold text-(--ggs-aksen)" data-testid="kasir-total">{rupiah(total)}</dd></div>
+              {bayar === "tunai" && <>
+                <div className="flex items-baseline justify-between gap-3 text-sm"><dt>Uang diterima</dt><dd className="font-semibold">{rupiah(uang)}</dd></div>
+                <div className="flex items-baseline justify-between gap-3 text-sm"><dt>Kembalian</dt><dd className="font-semibold" data-testid="kasir-kembalian">{rupiah(kembalian(total, uang))}</dd></div>
+              </>}
+            </dl>
+          </div>
+          {bagian > 0 && (
+            <div className="mt-2 rounded-xl border border-dashed border-[#c9b79f] p-3" data-testid="kasir-pembagian">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-[#8a7b6c]">Pembagian hasil · di luar tagihan</p>
+              <dl className="mt-1.5 space-y-1 text-sm">
+                <div className="flex items-baseline justify-between gap-3"><dt className="min-w-0 truncate">{namaStaf(staf[studio])}{share?.type === "persen" ? ` (${share.value}%)` : ""}</dt><dd className="font-semibold" data-testid="kasir-bagian-karyawan">{rupiah(bagian)}</dd></div>
+                <div className="flex items-baseline justify-between gap-3"><dt>Untuk studio</dt><dd className="font-semibold" data-testid="kasir-bagian-studio">{rupiah(total - bagian)}</dd></div>
+              </dl>
+              <p className="mt-1.5 text-xs text-[#8a7b6c]">Pelanggan tetap membayar {rupiah(total)}. Bagian karyawan tercatat di menu Bagi hasil karyawan.</p>
+            </div>
+          )}
           <Button type="button" className="mt-3 h-11 w-full bg-(--ggs-aksen) text-white hover:bg-(--ggs-aksen-tua)" disabled={!baris.length || !total || kurang || simpan.isPending} onClick={() => simpan.mutate()}>
             {simpan.isPending ? "Menyimpan…" : "Simpan transaksi"}
           </Button>
@@ -230,7 +268,7 @@ export function KasirGgs({ studio, diskon }: { studio: Studio; diskon: GgsDiscou
                 <p className="truncate text-xs text-[#6b5a4a]">{s.items.map((i) => `${i.name}${i.qty > 1 ? ` ×${i.qty}` : ""}`).join(", ")}</p>
               </div>
               <div className="flex shrink-0 items-center gap-3">
-                <div className="text-right"><p className="text-sm font-bold">{rupiah(s.total)}</p><p className="text-xs uppercase text-[#8a7b6c]">{s.payment}{s.discountId ? " · Diskon" : ""}</p></div>
+                <div className="text-right"><p className="text-sm font-bold">{rupiah(s.total)}</p><p className="text-xs uppercase text-[#8a7b6c]">{s.payment}{s.discountId ? " · Diskon" : ""}</p>{!!s.share?.amount && <p className="text-xs text-[#8a7b6c]">Bagi hasil {rupiah(s.share.amount)}</p>}</div>
                 <button type="button" aria-label={`Batalkan transaksi ${jam(s.createdAt)}`} disabled={hapus.isPending} className="grid size-8 place-items-center text-red-700"
                   onClick={() => { if (window.confirm("Batalkan transaksi ini?")) hapus.mutate(s.id); }}><Trash2 className="size-4" /></button>
               </div>

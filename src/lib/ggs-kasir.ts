@@ -9,6 +9,13 @@ export const ggsSaleItemSchema = z.object({
 });
 export type GgsSaleItem = z.infer<typeof ggsSaleItemSchema>;
 
+/** Employee revenue share the admin types in at the cashier: a percentage of the bill or a rupiah amount. */
+export const ggsShareSchema = z.object({
+  type: z.enum(["persen", "rupiah"]),
+  value: z.number().min(0).max(1_000_000_000),
+}).refine((s) => (s.type === "persen" ? s.value <= 100 : Number.isInteger(s.value)), { message: "Persen paling besar 100, rupiah tanpa koma." });
+export type GgsShare = z.infer<typeof ggsShareSchema>;
+
 export const ggsSaleSchema = z.object({
   studio: z.enum(["pria", "wanita"]),
   customer: z.string().trim().max(80),
@@ -18,14 +25,37 @@ export const ggsSaleSchema = z.object({
   paid: z.number().int().min(0).max(1_000_000_000),
   discountId: z.string().trim().min(1).max(60).optional(),
   note: z.string().trim().max(200),
-}).refine((s) => s.payment !== "tunai" || s.paid >= totalPenjualan(s.items), { message: "Uang diterima kurang dari total." });
+  share: ggsShareSchema.optional(),
+}).refine((s) => s.payment !== "tunai" || s.paid >= totalPenjualan(s.items), { message: "Uang diterima kurang dari total." })
+  .refine((s) => !s.share || s.share.value === 0 || s.staffId !== "", { message: "Pilih karyawan yang menerima bagi hasil." })
+  .refine((s) => !s.share || s.share.type === "persen" || s.share.value <= totalPenjualan(s.items), { message: "Bagi hasil tidak boleh melebihi total tagihan." });
 export type GgsSaleInput = z.infer<typeof ggsSaleSchema>;
 
 export type GgsSale = {
   id: string; createdAt: string; studio: "pria" | "wanita"; customer: string; staffId: string;
   items: GgsSaleItem[]; total: number; paid: number; payment: "tunai" | "qris" | "transfer"; note: string;
   discountId?: string;
+  /** Employee share: what the admin typed and the rupiah it came to. Never part of `total`. */
+  share?: GgsShare & { amount: number };
 };
+
+/** The employee's part in rupiah. It is taken out of the studio's takings, never added to the customer's bill. */
+export const bagiHasil = (total: number, share?: GgsShare) =>
+  !share ? 0 : share.type === "persen" ? Math.round((total * Math.min(100, share.value)) / 100) : Math.min(total, Math.round(share.value));
+
+/** Per employee for a period: transactions, takings they worked on, and their share; plus what stays with the studio. */
+export function rekapBagiHasil(sales: GgsSale[]) {
+  const staf = new Map<string, { staffId: string; jumlah: number; omzet: number; bagian: number; sales: GgsSale[] }>();
+  for (const s of sales) {
+    if (!s.staffId) continue;
+    const cur = staf.get(s.staffId) ?? { staffId: s.staffId, jumlah: 0, omzet: 0, bagian: 0, sales: [] };
+    staf.set(s.staffId, { ...cur, jumlah: cur.jumlah + 1, omzet: cur.omzet + s.total, bagian: cur.bagian + (s.share?.amount ?? 0), sales: [...cur.sales, s] });
+  }
+  const list = [...staf.values()].sort((a, b) => b.bagian - a.bagian || b.omzet - a.omzet);
+  const omzet = sales.reduce((sum, s) => sum + s.total, 0);
+  const bagian = list.reduce((sum, s) => sum + s.bagian, 0);
+  return { staf: list, omzet, bagian, studio: omzet - bagian };
+}
 
 /** Price times quantity, added up over the whole cart. */
 export const totalPenjualan = (items: { price: number; qty: number }[]) =>

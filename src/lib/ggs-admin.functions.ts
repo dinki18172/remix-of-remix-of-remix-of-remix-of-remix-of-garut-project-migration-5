@@ -1,10 +1,13 @@
 import { createServerFn } from "@tanstack/react-start";
 import { useSession, setResponseHeader } from "@tanstack/react-start/server";
 import { z } from "zod";
-import { ggsCmsSaveSchema, ggsDiscountListSchema } from "./ggs-cms";
-import { daftarHari, diskonUntukPenjualan, ggsSaleSchema, ggsSaleItemSchema, rentangHariJakarta, rentangPeriodeJakarta, totalPenjualan, type GgsSale } from "./ggs-kasir";
+import { ggsCmsSaveSchema, ggsDiscountListSchema, ggsScheduleSchema, ggsStatusSchema } from "./ggs-cms";
+import { aturJamTerisi } from "./ggs-status";
+import { bagiHasil, daftarHari, diskonUntukPenjualan, ggsSaleSchema, ggsSaleItemSchema, rentangHariJakarta, rentangPeriodeJakarta, totalPenjualan, type GgsSale, type GgsShare } from "./ggs-kasir";
 import { jakartaToday } from "../../scripts/ggs-hair-studio/diskon";
 import bawaanDiskon from "../../scripts/ggs-hair-studio/diskon.json";
+import bawaanJadwal from "../../scripts/ggs-hair-studio/jadwal.json";
+import { scheduleDaysFromToday } from "../../scripts/ggs-hair-studio/jadwal";
 import { ggsSaleEditSchema, tanggalTransaksiJakarta } from "./ggs-transaksi";
 
 async function sesiAdminGgs() {
@@ -64,6 +67,43 @@ export const simpanCmsGgs = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
+// Menu "Status karyawan": change one employee's taken hours for one day inside the saved schedule,
+// reading the latest saved copy first so two admin devices do not overwrite each other's employees.
+export const aturStatusKaryawanGgs = createServerFn({ method: "POST" })
+  .inputValidator((input: unknown) => ggsStatusSchema.parse(input))
+  .handler(async ({ data }) => {
+    await wajibAdmin();
+    const today = jakartaToday();
+    const selisih = scheduleDaysFromToday(data.date, today);
+    if (selisih < 0 || selisih > 31) throw new Error("Pilih hari ini sampai sebulan ke depan.");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: row, error: bacaError } = await supabaseAdmin.from("ggs_cms").select("data").eq("key", "jadwal").maybeSingle();
+    if (bacaError) throw new Error("Jadwal belum bisa dimuat. Coba lagi.");
+    const jadwal = ggsScheduleSchema.parse(row?.data ?? bawaanJadwal);
+    if (!jadwal.staff.some((s) => s.id === data.staffId)) throw new Error("Karyawan belum punya jadwal. Isi dulu di menu Jadwal karyawan.");
+    const { error } = await supabaseAdmin.from("ggs_cms")
+      .upsert({ key: "jadwal", data: aturJamTerisi(jadwal, data.staffId, data.date, data.times, today), updated_at: new Date().toISOString() });
+    if (error) throw new Error("Gagal menyimpan. Coba lagi.");
+    return { ok: true };
+  });
+
+const KOLOM_SALE = "id, created_at, studio, customer, staff_id, items, total, paid, payment, note, discount_id, share_type, share_value, share_amount";
+type BarisSale = {
+  id: string; created_at: string; studio: string; customer: string; staff_id: string; items: unknown; total: number; paid: number;
+  payment: string; note: string; discount_id: string | null; share_type: string; share_value: number; share_amount: number;
+};
+const keSale = (r: BarisSale): GgsSale => ({
+  id: r.id, createdAt: r.created_at, studio: r.studio as GgsSale["studio"], customer: r.customer, staffId: r.staff_id,
+  items: z.array(ggsSaleItemSchema).catch([]).parse(r.items), total: r.total, paid: r.paid,
+  payment: r.payment as GgsSale["payment"], note: r.note, discountId: r.discount_id ?? "",
+  ...(r.share_type === "persen" || r.share_type === "rupiah" ? { share: { type: r.share_type, value: r.share_value, amount: r.share_amount } } : {}),
+});
+/** Share columns for a sale: the rupiah part is always recomputed on the server from the bill. */
+const kolomBagiHasil = (total: number, staffId: string, share?: GgsShare) =>
+  share && share.value > 0 && staffId
+    ? { share_type: share.type, share_value: share.value, share_amount: bagiHasil(total, share) }
+    : { share_type: "", share_value: 0, share_amount: 0 };
+
 // Cashier (menu "Kasir"): every call checks the admin session, then uses the service client.
 export const catatPenjualanGgs = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => ggsSaleSchema.parse(input))
@@ -81,10 +121,10 @@ export const catatPenjualanGgs = createServerFn({ method: "POST" })
     const { error } = await supabaseAdmin.from("ggs_sales").insert({
       studio: data.studio, customer: data.customer, staff_id: data.staffId, items: data.items, total,
       paid: data.payment === "tunai" ? data.paid : total, payment: data.payment, note: data.note,
-      discount_id: data.discountId ?? null,
+      discount_id: data.discountId ?? null, ...kolomBagiHasil(total, data.staffId, data.share),
     });
     if (error) throw new Error("Transaksi gagal disimpan. Coba lagi.");
-    return { ok: true, total };
+    return { ok: true, total, bagian: bagiHasil(total, data.staffId ? data.share : undefined) };
   });
 
 export const daftarPenjualanGgs = createServerFn({ method: "GET" })
@@ -94,14 +134,10 @@ export const daftarPenjualanGgs = createServerFn({ method: "GET" })
     const { from, to } = rentangHariJakarta(data.date);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: rows, error } = await supabaseAdmin.from("ggs_sales")
-      .select("id, created_at, studio, customer, staff_id, items, total, paid, payment, note, discount_id")
+      .select(KOLOM_SALE)
       .gte("created_at", from).lt("created_at", to).order("created_at", { ascending: false }).limit(500);
     if (error) throw new Error("Transaksi belum bisa dimuat.");
-    return (rows ?? []).map((r) => ({
-      id: r.id, createdAt: r.created_at, studio: r.studio as GgsSale["studio"], customer: r.customer, staffId: r.staff_id,
-      items: z.array(ggsSaleItemSchema).catch([]).parse(r.items), total: r.total, paid: r.paid,
-      payment: r.payment as GgsSale["payment"], note: r.note, discountId: r.discount_id ?? "",
-    }));
+    return (rows ?? []).map((r) => (keSale(r)));
   });
 
 export const batalkanPenjualanGgs = createServerFn({ method: "POST" })
@@ -123,7 +159,7 @@ export const ubahPenjualanGgs = createServerFn({ method: "POST" })
     const total = totalPenjualan(sale.items);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: lama, error: bacaError } = await supabaseAdmin.from("ggs_sales")
-      .select("discount_id, studio, items").eq("id", data.id).maybeSingle();
+      .select("discount_id, studio, items, share_type, share_value").eq("id", data.id).maybeSingle();
     if (bacaError) throw new Error("Transaksi belum bisa diperiksa. Coba lagi.");
     if (!lama) throw new Error("Transaksi tidak ditemukan atau sudah dihapus.");
 
@@ -143,6 +179,9 @@ export const ubahPenjualanGgs = createServerFn({ method: "POST" })
       created_at: data.createdAt, studio: sale.studio, customer: sale.customer, staff_id: sale.staffId,
       items: sale.items, total, paid: sale.payment === "tunai" ? sale.paid : total,
       payment: sale.payment, note: sale.note, discount_id: sale.discountId ?? null,
+      // An edit that does not mention the share keeps the admin's rule and recomputes it for the new bill.
+      ...kolomBagiHasil(total, sale.staffId, sale.share ?? (lama.share_type === "persen" || lama.share_type === "rupiah"
+        ? { type: lama.share_type, value: lama.share_type === "rupiah" ? Math.min(total, lama.share_value) : lama.share_value } : undefined)),
     }).eq("id", data.id).select("id").maybeSingle();
     if (error) throw new Error("Perubahan transaksi gagal disimpan. Coba lagi.");
     if (!updated) throw new Error("Transaksi tidak ditemukan atau sudah dihapus.");
@@ -162,15 +201,11 @@ export const rekapPenjualanGgs = createServerFn({ method: "GET" })
     const sales: GgsSale[] = [];
     for (let page = 0; page < 20; page += 1) {
       const { data: rows, error } = await supabaseAdmin.from("ggs_sales")
-        .select("id, created_at, studio, customer, staff_id, items, total, paid, payment, note, discount_id")
+        .select(KOLOM_SALE)
         .gte("created_at", from).lt("created_at", to).order("created_at", { ascending: false }).order("id")
         .range(page * 1000, page * 1000 + 999);
       if (error) throw new Error("Transaksi belum bisa dimuat.");
-      for (const r of rows ?? []) sales.push({
-        id: r.id, createdAt: r.created_at, studio: r.studio as GgsSale["studio"], customer: r.customer, staffId: r.staff_id,
-        items: z.array(ggsSaleItemSchema).catch([]).parse(r.items), total: r.total, paid: r.paid,
-        payment: r.payment as GgsSale["payment"], note: r.note, discountId: r.discount_id ?? "",
-      });
+      for (const r of rows ?? []) sales.push(keSale(r));
       if ((rows ?? []).length < 1000) break;
     }
     return sales;
@@ -186,17 +221,13 @@ export const semuaPenjualanGgs = createServerFn({ method: "GET" })
     const sales: GgsSale[] = [];
     for (let page = 0; page < 100; page += 1) {
       let query = supabaseAdmin.from("ggs_sales")
-        .select("id, created_at, studio, customer, staff_id, items, total, paid, payment, note, discount_id")
+        .select(KOLOM_SALE)
         .order("created_at", { ascending: false }).order("id");
       if (data.from) query = query.gte("created_at", rentangHariJakarta(data.from).from);
       if (data.to) query = query.lt("created_at", rentangHariJakarta(data.to).to);
       const { data: rows, error } = await query.range(page * 1000, page * 1000 + 999);
       if (error) throw new Error("Semua transaksi belum bisa dimuat.");
-      for (const r of rows ?? []) sales.push({
-        id: r.id, createdAt: r.created_at, studio: r.studio as GgsSale["studio"], customer: r.customer, staffId: r.staff_id,
-        items: z.array(ggsSaleItemSchema).catch([]).parse(r.items), total: r.total, paid: r.paid,
-        payment: r.payment as GgsSale["payment"], note: r.note, discountId: r.discount_id ?? "",
-      });
+      for (const r of rows ?? []) sales.push(keSale(r));
       if ((rows ?? []).length < 1000) break;
       if (page === 99) throw new Error("Data terlalu besar. Pilih rentang tanggal yang lebih pendek.");
     }

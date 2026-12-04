@@ -2,7 +2,7 @@ import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState, type CSSProperties, type FormEvent } from "react";
-import { Calculator, CalendarDays, LayoutDashboard, Menu, ReceiptText, TicketPercent, X, LogOut, Plus, Trash2, Save, ExternalLink } from "lucide-react";
+import { Calculator, CalendarDays, UserCheck, HandCoins, LayoutDashboard, Menu, ReceiptText, TicketPercent, X, LogOut, Plus, Trash2, Save, ExternalLink } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -10,6 +10,8 @@ import type { GgsCmsSave } from "@/lib/ggs-cms";
 import { KasirGgs, type Studio } from "@/components/ggs-admin-kasir";
 import { DashboardGgs } from "@/components/ggs-admin-dashboard";
 import { TransaksiGgs } from "@/components/ggs-admin-transaksi";
+import { StatusKaryawanGgs } from "@/components/ggs-admin-status";
+import { BagiHasilGgs } from "@/components/ggs-admin-bagi-hasil";
 import { statusAdminGgs, masukAdminGgs, keluarAdminGgs, muatCmsGgs, simpanCmsGgs } from "@/lib/ggs-admin.functions";
 import bawaanJadwal from "../../scripts/ggs-hair-studio/jadwal.json";
 import bawaanDiskon from "../../scripts/ggs-hair-studio/diskon.json";
@@ -78,6 +80,8 @@ const STUDIO: { id: Studio; label: string; nama: string; aksen: string; aksenTua
 
 const MENU = [
   { id: "kasir", label: "Kasir", info: "Catat pembayaran pelanggan. Transaksi tersimpan dan sama di semua perangkat admin.", Icon: Calculator },
+  { id: "status", label: "Status karyawan", info: "Tandai karyawan yang sedang penuh, lalu buka lagi saat sudah kosong. Pelanggan melihatnya di jadwal web GGS.", Icon: UserCheck },
+  { id: "bagi", label: "Bagi hasil karyawan", info: "Bagian tiap karyawan dari transaksi kasir. Tidak termasuk tagihan pelanggan.", Icon: HandCoins },
   { id: "transaksi", label: "Transaksi", info: "Lihat semua transaksi, edit data lama dan keterangan, hapus, atau unduh datanya.", Icon: ReceiptText },
   { id: "dashboard", label: "Dashboard", info: "Omzet dan transaksi kasir per periode, untuk Cowok dan Cewek.", Icon: LayoutDashboard },
   { id: "jadwal", label: "Jadwal karyawan", info: "Hari masuk, jam kerja, dan tanggal libur tiap karyawan.", Icon: CalendarDays },
@@ -99,6 +103,7 @@ function EditorGgs() {
   async function logout() { await keluar(); await router.invalidate(); }
   const row = (key: string) => q.data?.find((r) => r.key === key);
   const diskon = row("diskon") ? (JSON.parse(row("diskon")!.data) as Diskon[]) : (bawaanDiskon as Diskon[]);
+  const jadwal = row("jadwal") ? (JSON.parse(row("jadwal")!.data) as Jadwal) : (bawaanJadwal as Jadwal);
   const aktif = MENU.find((m) => m.id === tab) ?? MENU[0];
   const item = "flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-[13px] font-medium transition-colors";
   return (
@@ -157,7 +162,7 @@ function EditorGgs() {
           <span className="text-[#a28b70]">GGS Hair Studio</span><span className="text-[#c5b8a7]">/</span>
           <span className="truncate font-semibold text-[#564535]">{aktif.label}</span>
         </div>
-        <div className={`mx-auto px-4 py-6 lg:px-8 ${tab === "kasir" || tab === "dashboard" || tab === "transaksi" ? "max-w-[1760px]" : "max-w-5xl"}`}>
+        <div className={`mx-auto px-4 py-6 lg:px-8 ${tab === "kasir" || tab === "status" || tab === "bagi" || tab === "dashboard" || tab === "transaksi" ? "max-w-[1760px]" : "max-w-5xl"}`}>
           <h1 className="text-2xl font-semibold">{aktif.label}</h1>
           <p className="mt-1 text-sm text-[#6b5a4a]">{aktif.info}</p>
           {tab === "dashboard" ? <DashboardGgs /> : tab === "transaksi" ? <TransaksiGgs diskon={diskon} /> : <>
@@ -171,8 +176,10 @@ function EditorGgs() {
               </button>
             ))}
           </div>
-          {tab === "kasir" ? <KasirGgs studio={studio} diskon={diskon} /> : q.isLoading ? <p>Memuat…</p> : q.isError ? <p role="alert">Data belum bisa dimuat. Muat ulang halaman.</p> : tab === "jadwal" ? (
-            <EditorJadwal studio={studio} awal={row("jadwal") ? (JSON.parse(row("jadwal")!.data) as Jadwal) : (bawaanJadwal as Jadwal)} />
+          {tab === "kasir" ? <KasirGgs studio={studio} diskon={diskon} /> : tab === "bagi" ? <BagiHasilGgs studio={studio} /> : q.isLoading ? <p>Memuat…</p> : q.isError ? <p role="alert">Data belum bisa dimuat. Muat ulang halaman.</p> : tab === "status" ? (
+            <StatusKaryawanGgs studio={studio} jadwal={jadwal} />
+          ) : tab === "jadwal" ? (
+            <EditorJadwal key={row("jadwal")?.updatedAt ?? "bawaan"} studio={studio} awal={jadwal} />
           ) : (
             <EditorDiskon studio={studio} awal={diskon} />
           )}
