@@ -4,7 +4,7 @@ import { KonfirmasiHapus } from "@/components/ggs-konfirmasi-hapus";
 import { useMemo, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Banknote, CheckCircle2, Minus, Plus, Printer, Receipt, Search, ShoppingBag, Sparkles, Trash2, Wallet } from "lucide-react";
+import { Banknote, CheckCircle2, Minus, Plus, Printer, QrCode, Receipt, Search, ShoppingBag, Trash2, Wallet } from "lucide-react";
 import { KertasStruk, StrukDialog, TombolStruk } from "@/components/ggs-struk";
 import { buatStruk, poinStruk, type Struk } from "@/lib/ggs-struk";
 import { Button } from "@/components/ui/button";
@@ -116,7 +116,7 @@ export function KasirGgs({ studio, diskon }: { studio: Studio; diskon: GgsDiscou
   return (
     <section className="pb-24 lg:pb-0">
       <div className="mb-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
-        {[[Receipt, "Transaksi hari ini", String(ringkas.jumlah)], [Wallet, "Omzet hari ini", rupiah(ringkas.total)], [Banknote, "Tunai", rupiah(ringkas.perBayar.tunai)], [Sparkles, "Non tunai", rupiah(ringkas.perBayar.qris + ringkas.perBayar.transfer)]].map(([Icon, l, v], n) => {
+        {[[Receipt, "Transaksi hari ini", String(ringkas.jumlah)], [Wallet, "Omzet hari ini", rupiah(ringkas.total)], [Banknote, "Tunai", rupiah(ringkas.perBayar.tunai)], [QrCode, "Non tunai", rupiah(ringkas.perBayar.qris + ringkas.perBayar.transfer)]].map(([Icon, l, v], n) => {
           const I = Icon as typeof Receipt;
           return (
             <div key={l as string} className={`flex items-center gap-3 rounded-2xl p-3 shadow-sm sm:p-4 ${n === 0 ? "bg-(--ggs-aksen) text-white" : "bg-white"}`}>
