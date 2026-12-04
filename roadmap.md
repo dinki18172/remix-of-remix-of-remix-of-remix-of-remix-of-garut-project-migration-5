@@ -7,7 +7,7 @@
 - [x] GGS admin: warna seluruh admin berganti saat kasir pindah Cowok/Cewek
 - [x] GGS kasir: struk cetak printer Bluetooth (tanpa bagi hasil; layanan, total, kontak, logo, media sosial, terima kasih, poin)
 - [x] Preview bill di bawah kasir: cetak, PDF, kirim WA
-- Poin struk: 1 rupiah = 1 poin
+- [x] Poin struk: Rp1.000 = 1 poin; transaksi kecil dan pecahan poin tetap dihitung tanpa pembulatan ke bawah
 - [x] GGS admin: tombol koneksi printer Bluetooth dan cetak langsung BLE (simulasi teruji; printer fisik belum tersedia)
 - [x] GGS admin: sesuaikan semua menu untuk layar kecil dan besar tanpa teks menimpa
 - [x] GGS web: posisi admin tidak tampil pada jadwal publik, foto tim tetap tampil

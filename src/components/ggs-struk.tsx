@@ -7,7 +7,7 @@ import { ggsPrinter, receiptBytes } from "@/lib/ggs-printer";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { rupiah } from "@/lib/ggs-kasir";
-import { GGS_KONTAK, type Struk } from "@/lib/ggs-struk";
+import { GGS_KONTAK, KETERANGAN_POIN, type Struk } from "@/lib/ggs-struk";
 
 const BAYAR = { tunai: "Tunai", qris: "QRIS", transfer: "Transfer" } as const;
 const esc = (t: string) => t.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c] ?? c);
@@ -24,7 +24,7 @@ hr{border:0;border-top:1px dashed #000;margin:6px 0}img{width:22mm;height:22mm;o
 ${baris("No", s.no)}${baris("Waktu", esc(s.waktu))}${s.pelanggan ? baris("Pelanggan", esc(s.pelanggan)) : ""}${s.karyawan ? baris("Dilayani", esc(s.karyawan)) : ""}<hr>
 ${s.items.map((i) => `<div class="b">${esc(i.name)}</div>${baris(`${i.qty} x ${rupiah(i.price)}`, rupiah(i.subtotal))}`).join("")}<hr>
 ${baris("TOTAL", rupiah(s.total), "b big")}${baris("Bayar", BAYAR[s.bayar])}${s.bayar === "tunai" ? baris("Diterima", rupiah(s.diterima)) + baris("Kembali", rupiah(s.kembali)) : ""}<hr>
-<div class="c"><div class="b">Poin didapat: ${s.poin.toLocaleString('id-ID')}</div><div class="s">1 poin tiap Rp1</div></div><hr>
+<div class="c"><div class="b">Poin didapat: ${s.poin.toLocaleString('id-ID')}</div><div class="s">${KETERANGAN_POIN}</div></div><hr>
 <div class="c">Terima kasih sudah datang!<br>Sampai jumpa lagi di GGS.<br><span class="s">Booking: WA ${k.wa}</span></div>
 </body></html>`;
 }
@@ -60,7 +60,7 @@ async function pdfStruk(s: Struk) {
   for (const i of s.items) { d.setFont("courier", "bold"); d.setFontSize(7.5); d.text(d.splitTextToSize(i.name, x1 - x0)[0], x0, y); y += 3.4; r(`${i.qty} x ${rupiah(i.price)}`, rupiah(i.subtotal)); y += 0.8; }
   garis(); r("TOTAL", rupiah(s.total), 10, true); y += 0.5; r("Bayar", BAYAR[s.bayar]);
   if (s.bayar === "tunai") { r("Diterima", rupiah(s.diterima)); r("Kembali", rupiah(s.kembali)); }
-  garis(); c(`Poin didapat: ${s.poin.toLocaleString("id-ID")}`, 8, true); c("1 poin tiap Rp1", 6.5); y += 1; garis();
+  garis(); c(`Poin didapat: ${s.poin.toLocaleString("id-ID")}`, 8, true); c(KETERANGAN_POIN, 6.5); y += 1; garis();
   c("Terima kasih sudah datang!", 7.5); c("Sampai jumpa lagi di GGS.", 7.5);
   return d;
 }
@@ -97,7 +97,7 @@ export function KertasStruk({ struk }: { struk: Struk }) {
       {struk.bayar === "tunai" && <><R a="Diterima" b={rupiah(struk.diterima)} /><R a="Kembali" b={rupiah(struk.kembali)} /></>}
       <hr className="my-2 border-dashed border-black" />
       <p className="text-center font-bold" data-testid="struk-poin">Poin didapat: {struk.poin.toLocaleString("id-ID")}</p>
-      <p className="text-center text-[10px]">1 poin tiap Rp1</p>
+      <p className="text-center text-[10px]">{KETERANGAN_POIN}</p>
       <hr className="my-2 border-dashed border-black" />
       <p className="text-center">Terima kasih sudah datang!<br />Sampai jumpa lagi di GGS.</p>
     </div>

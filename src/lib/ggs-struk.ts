@@ -7,8 +7,9 @@ export const GGS_KONTAK = {
 } as const;
 
 /** Rupiah spent for one loyalty point. */
-export const RUPIAH_PER_POIN = 1;
-export const poinStruk = (total: number) => Math.max(0, Math.floor(total / RUPIAH_PER_POIN));
+export const RUPIAH_PER_POIN = 1_000;
+export const KETERANGAN_POIN = `1 poin tiap Rp${RUPIAH_PER_POIN.toLocaleString("id-ID")}`;
+export const poinStruk = (total: number) => Math.max(0, total / RUPIAH_PER_POIN);
 
 export type Struk = {
   no: string; waktu: string; studio: GgsSale["studio"]; pelanggan: string; karyawan: string;

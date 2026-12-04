@@ -1,4 +1,4 @@
-import { GGS_KONTAK, type Struk } from "@/lib/ggs-struk";
+import { GGS_KONTAK, KETERANGAN_POIN, type Struk } from "@/lib/ggs-struk";
 import { rupiah } from "@/lib/ggs-kasir";
 
 // Web Bluetooth supports BLE/GATT, not classic Bluetooth serial printers.
@@ -153,7 +153,7 @@ export async function receiptBytes(s: Struk): Promise<Uint8Array> {
   rule(); line(`TOTAL ${rupiah(s.total)}`, false, true);
   line(`Bayar: ${{ tunai: "Tunai", qris: "QRIS", transfer: "Transfer" }[s.bayar]}`);
   if (s.bayar === "tunai") { line(`Diterima: ${rupiah(s.diterima)}`); line(`Kembali: ${rupiah(s.kembali)}`); }
-  rule(); line(`Poin: ${s.poin.toLocaleString("id-ID")}`, true, true); line("1 poin tiap Rp1", true);
+  rule(); line(`Poin: ${s.poin.toLocaleString("id-ID")}`, true, true); line(KETERANGAN_POIN, true);
   rule(); line("Terima kasih sudah datang!", true); line("Sampai jumpa lagi di GGS.", true);
   if (y > canvas.height) throw new Error("Struk terlalu panjang; gunakan PDF");
   return rasterEscPos(ctx.getImageData(0, 0, 384, y).data, 384, y);
