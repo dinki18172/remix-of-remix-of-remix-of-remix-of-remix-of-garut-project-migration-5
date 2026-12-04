@@ -1,0 +1,17 @@
+DROP POLICY IF EXISTS "Public can read transportasi" ON public.transportasi;
+CREATE POLICY "Public reads active transportasi" ON public.transportasi FOR SELECT TO anon, authenticated USING (active IS NOT FALSE);
+DROP POLICY IF EXISTS "Public can read wisata" ON public.wisata;
+CREATE POLICY "Public reads active wisata" ON public.wisata FOR SELECT TO anon, authenticated USING (active IS NOT FALSE);
+DROP POLICY IF EXISTS "Public can read vouchers" ON public.vouchers;
+CREATE POLICY "Public reads active vouchers" ON public.vouchers FOR SELECT TO anon, authenticated USING (active IS NOT FALSE);
+DROP POLICY IF EXISTS "Public can read promo_banners" ON public.promo_banners;
+CREATE POLICY "Public reads active promo_banners" ON public.promo_banners FOR SELECT TO anon, authenticated USING (active IS NOT FALSE);
+DROP POLICY IF EXISTS "Public can read price_list" ON public.price_list;
+CREATE POLICY "Public reads active price_list" ON public.price_list FOR SELECT TO anon, authenticated USING (active IS NOT FALSE);
+DROP POLICY IF EXISTS "Public can read perlombaan" ON public.perlombaan;
+CREATE POLICY "Public reads active perlombaan" ON public.perlombaan FOR SELECT TO anon, authenticated USING (active IS NOT FALSE);
+DROP POLICY IF EXISTS "Public can read talents" ON public.talents;
+CREATE POLICY "Public reads active talents" ON public.talents FOR SELECT TO anon, authenticated USING (active IS NOT FALSE);
+DROP POLICY IF EXISTS "Public reads titik sampah" ON public.raksa_titik_sampah;
+REVOKE SELECT ON public.raksa_titik_sampah FROM anon;
+CREATE POLICY "Admins read titik sampah" ON public.raksa_titik_sampah FOR SELECT TO authenticated USING (public.has_role(auth.uid(), 'admin'::public.app_role));
