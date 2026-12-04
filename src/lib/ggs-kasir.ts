@@ -43,6 +43,21 @@ export type GgsSale = {
 export const bagiHasil = (total: number, share?: GgsShare) =>
   !share ? 0 : share.type === "persen" ? Math.round((total * Math.min(100, share.value)) / 100) : Math.min(total, Math.round(share.value));
 
+/** Changing the share of a sale that is already saved: only the share, nothing else on the sale. */
+export const ggsShareEditSchema = z.object({ id: z.string().uuid(), share: ggsShareSchema });
+
+/**
+ * Recomputes the share of a saved sale from its saved bill. A value of 0 removes the share.
+ * Returns the columns to store, or the reason the admin's entry is refused.
+ */
+export function hitungUlangBagiHasil(total: number, staffId: string, share: GgsShare) {
+  if (share.value <= 0) return { ok: true as const, kolom: { share_type: "", share_value: 0, share_amount: 0 } };
+  if (!staffId) return { ok: false as const, pesan: "Transaksi ini belum mencatat karyawan. Pilih karyawannya dulu di menu Transaksi." };
+  if (share.type === "persen" && share.value > 100) return { ok: false as const, pesan: "Persen paling besar 100." };
+  if (share.type === "rupiah" && share.value > total) return { ok: false as const, pesan: "Bagi hasil tidak boleh melebihi total tagihan." };
+  return { ok: true as const, kolom: { share_type: share.type, share_value: share.value, share_amount: bagiHasil(total, share) } };
+}
+
 /** Per employee for a period: transactions, takings they worked on, and their share; plus what stays with the studio. */
 export function rekapBagiHasil(sales: GgsSale[]) {
   const staf = new Map<string, { staffId: string; jumlah: number; omzet: number; bagian: number; sales: GgsSale[] }>();

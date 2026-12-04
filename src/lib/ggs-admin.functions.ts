@@ -3,7 +3,7 @@ import { useSession, setResponseHeader } from "@tanstack/react-start/server";
 import { z } from "zod";
 import { ggsCmsSaveSchema, ggsDiscountListSchema, ggsScheduleSchema, ggsStatusSchema } from "./ggs-cms";
 import { aturJamTerisi } from "./ggs-status";
-import { bagiHasil, daftarHari, diskonUntukPenjualan, ggsSaleSchema, ggsSaleItemSchema, rentangHariJakarta, rentangPeriodeJakarta, totalPenjualan, type GgsSale, type GgsShare } from "./ggs-kasir";
+import { bagiHasil, daftarHari, diskonUntukPenjualan, ggsSaleSchema, ggsSaleItemSchema, ggsShareEditSchema, hitungUlangBagiHasil, rentangHariJakarta, rentangPeriodeJakarta, totalPenjualan, type GgsSale, type GgsShare } from "./ggs-kasir";
 import { jakartaToday } from "../../scripts/ggs-hair-studio/diskon";
 import bawaanDiskon from "../../scripts/ggs-hair-studio/diskon.json";
 import bawaanJadwal from "../../scripts/ggs-hair-studio/jadwal.json";
@@ -186,6 +186,23 @@ export const ubahPenjualanGgs = createServerFn({ method: "POST" })
     if (error) throw new Error("Perubahan transaksi gagal disimpan. Coba lagi.");
     if (!updated) throw new Error("Transaksi tidak ditemukan atau sudah dihapus.");
     return { ok: true, total };
+  });
+
+// Menu "Bagi hasil karyawan": change only the share of a saved sale; the bill is re-read, never sent by the browser.
+export const ubahBagiHasilGgs = createServerFn({ method: "POST" })
+  .inputValidator((input: unknown) => ggsShareEditSchema.parse(input))
+  .handler(async ({ data }) => {
+    await wajibAdmin();
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: lama, error: bacaError } = await supabaseAdmin.from("ggs_sales").select("total, staff_id").eq("id", data.id).maybeSingle();
+    if (bacaError) throw new Error("Transaksi belum bisa diperiksa. Coba lagi.");
+    if (!lama) throw new Error("Transaksi tidak ditemukan atau sudah dihapus.");
+    const hasil = hitungUlangBagiHasil(lama.total, lama.staff_id, data.share);
+    if (!hasil.ok) throw new Error(hasil.pesan);
+    const { data: updated, error } = await supabaseAdmin.from("ggs_sales").update(hasil.kolom).eq("id", data.id).select("id").maybeSingle();
+    if (error) throw new Error("Bagi hasil gagal disimpan. Coba lagi.");
+    if (!updated) throw new Error("Transaksi tidak ditemukan atau sudah dihapus.");
+    return { ok: true, bagian: hasil.kolom.share_amount };
   });
 
 const tanggal = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
