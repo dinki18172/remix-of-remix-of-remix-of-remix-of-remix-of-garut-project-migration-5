@@ -1,0 +1,17 @@
+{
+  "stepMinutes": 60,
+  "staff": [
+    { "id": "barber-1", "weekdays": [2, 3, 4, 5, 6, 0], "from": "10:00", "to": "20:00" },
+    { "id": "barber-2", "weekdays": [2, 3, 4, 5, 6, 0], "from": "10:00", "to": "20:00", "off": ["2026-12-06"] },
+    { "id": "barber-3", "weekdays": [3, 4, 5, 6, 0], "from": "12:00", "to": "20:00" },
+    { "id": "barber-4", "weekdays": [2, 3, 4, 5, 6], "from": "10:00", "to": "19:00" },
+    { "id": "barber-5", "weekdays": [2, 3, 4, 5, 6, 0], "from": "13:00", "to": "20:00" },
+    { "id": "nail-art", "weekdays": [2, 3, 4, 5, 6, 0], "from": "09:00", "to": "20:00" },
+    { "id": "terapis", "weekdays": [2, 3, 4, 5, 6, 0], "from": "09:00", "to": "20:00" },
+    { "id": "massage-wanita", "weekdays": [2, 3, 4, 5, 6], "from": "11:00", "to": "20:00" },
+    { "id": "hair-styling", "weekdays": [2, 3, 4, 5, 6, 0], "from": "09:00", "to": "19:00" },
+    { "id": "terapis-2", "weekdays": [2, 3, 4, 5, 6, 0], "from": "10:00", "to": "20:00" },
+    { "id": "hair-color", "weekdays": [1, 2, 3, 4, 5, 6], "from": "09:00", "to": "17:00" },
+    { "id": "spa", "weekdays": [1, 2, 3, 4, 5, 6], "from": "10:00", "to": "18:00" }
+  ]
+}

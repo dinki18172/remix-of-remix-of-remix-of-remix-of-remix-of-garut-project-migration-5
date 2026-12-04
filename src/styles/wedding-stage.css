@@ -1,0 +1,58 @@
+.wedding-stage {
+  --ws-skin: oklch(0.83 0.065 56);
+  --ws-skin-light: oklch(0.89 0.048 56);
+  --ws-paper: oklch(0.99 0.009 85);
+  --ws-suit: oklch(0.35 0.06 190);
+  --ws-suit-light: oklch(0.46 0.055 190);
+  --ws-backdrop: oklch(0.94 0.035 165);
+  --ws-petal: oklch(0.84 0.075 15);
+  --ws-cheek: oklch(0.73 0.12 25);
+  --ws-skin-shade: oklch(0.75 0.065 56);
+  --ws-shadow: oklch(0.42 0.04 165 / 0.12);
+  --ws-leaf: oklch(0.56 0.075 155);
+  --ws-ink: var(--color-wed-ink);
+  --ws-gold: var(--color-wed-gold);
+  --ws-rose: var(--color-wed-rose);
+  --ws-blush: var(--color-wed-blush);
+  width: 100%;
+  max-width: 900px;
+  margin-inline: auto;
+  overflow: hidden;
+}
+.wedding-stage svg { display: block; width: 100%; height: 210px; }
+.ws-skin { fill: var(--ws-skin); }
+.ws-skin-light { fill: var(--ws-skin-light); }
+.ws-paper { fill: var(--ws-paper); }
+.ws-suit { fill: var(--ws-suit); }
+.ws-suit-light { fill: var(--ws-suit-light); }
+.ws-backdrop { fill: var(--ws-backdrop); }
+.ws-petal { fill: var(--ws-petal); }
+.ws-cheek { fill: var(--ws-cheek); opacity: .5; }
+.ws-skin-shade { fill: var(--ws-skin-shade); }
+.ws-shadow { fill: var(--ws-shadow); }
+.ws-veil { fill-opacity: .75; stroke: var(--ws-paper); stroke-width: 2; }
+.ws-hair-shine { fill: none; stroke: var(--ws-suit-light); stroke-width: 3; stroke-linecap: round; }
+.ws-leaf { fill: var(--ws-leaf); }
+.ws-ink { fill: var(--ws-ink); }
+.ws-gold { fill: var(--ws-gold); }
+.ws-rose { fill: var(--ws-rose); }
+.ws-blush { fill: var(--ws-blush); }
+.ws-outline { stroke: var(--ws-ink); stroke-linecap: round; stroke-linejoin: round; }
+.ws-gold-line { stroke: var(--ws-gold); }
+.ws-smile { fill: none; stroke: var(--ws-ink); stroke-width: 2.5; stroke-linecap: round; }
+.ws-sway { transform-box: fill-box; transform-origin: center bottom; animation: ws-sway 3.5s ease-in-out infinite; }
+.ws-bride { animation-delay: -1.75s; }
+.ws-wave { transform-box: fill-box; transform-origin: 90% 90%; animation: ws-wave 2.6s ease-in-out infinite; }
+.ws-blink { transform-box: fill-box; transform-origin: center; animation: ws-blink 5s infinite; }
+.ws-bride .ws-blink { animation-delay: -2s; }
+.ws-curtain { transform-box: fill-box; transform-origin: top center; animation: ws-curtain 6s ease-in-out infinite; }
+.ws-heart { transform-box: fill-box; transform-origin: center; animation: ws-heart 4s ease-out infinite; }
+.ws-heart-late { animation-delay: -2s; }
+@keyframes ws-sway { 0%,100% { transform: rotate(-1.5deg); } 50% { transform: rotate(1.5deg); } }
+@keyframes ws-wave { 0%,55%,100% { transform: rotate(0); } 65%,85% { transform: rotate(-16deg); } 75%,95% { transform: rotate(9deg); } }
+@keyframes ws-blink { 0%,43%,47%,100% { transform: scaleY(1); } 45% { transform: scaleY(.08); } }
+@keyframes ws-curtain { 0%,100% { transform: rotate(-1deg); } 50% { transform: rotate(1deg); } }
+@keyframes ws-heart { 0% { opacity: 0; transform: translateY(12px) scale(.7); } 25%,55% { opacity: .85; } 100% { opacity: 0; transform: translateY(-28px) scale(1.1); } }
+@media (min-width: 640px) { .wedding-stage svg { height: 230px; } }
+@media (max-width: 639px) { .wedding-stage svg { width: 150%; max-width: none; margin-left: -25%; } }
+@media (prefers-reduced-motion: reduce) { .wedding-stage * { animation: none !important; } }

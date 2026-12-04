@@ -1,0 +1,100 @@
+.stay-hero-bg {
+  background:
+    radial-gradient(38rem 23rem at 8% 8%, color-mix(in oklab, var(--color-stay-sun) 20%, transparent), transparent 62%),
+    radial-gradient(36rem 24rem at 92% 20%, color-mix(in oklab, var(--color-stay-terracotta) 14%, transparent), transparent 62%),
+    var(--color-stay-cream);
+}
+.stay-scene {
+  --color-stay-cloud: var(--color-stay-cream);
+  --color-stay-hill: oklch(0.75 0.055 150);
+  --color-stay-foreground: oklch(0.86 0.065 135);
+  --color-stay-wall: oklch(0.97 0.025 85);
+  --color-stay-roof-light: oklch(0.69 0.12 40);
+  --color-stay-window: oklch(0.88 0.12 85);
+  --color-stay-hotel-top: oklch(0.94 0.04 80);
+  --color-stay-hotel-bottom: oklch(0.85 0.065 75);
+  --color-stay-tree-trunk: oklch(0.48 0.06 55);
+  --color-stay-leaf-dark: oklch(0.42 0.07 160);
+  --color-stay-leaf-light: oklch(0.58 0.08 150);
+  width: 100%;
+  max-width: 940px;
+  margin-inline: auto;
+  overflow: hidden;
+}
+.stay-scene svg { display: block; width: 100%; height: 220px; }
+.stay-cloud-fill { fill: var(--color-stay-cloud); }
+.stay-cloud { transform-box: fill-box; transform-origin: center; animation: stay-cloud-drift 7s ease-in-out infinite; }
+.stay-cloud-two { animation-delay: -3.5s; }
+.stay-sun { transform-box: fill-box; transform-origin: center; animation: stay-sun-breathe 5s ease-in-out infinite; }
+.stay-sun-halo { fill: var(--color-stay-sun); opacity: .2; }
+.stay-sun-core { fill: var(--color-stay-sun); }
+.stay-mountain-back { fill: var(--color-stay-sand); opacity: .65; }
+.stay-hill { fill: var(--color-stay-hill); opacity: .55; }
+.stay-foreground { fill: var(--color-stay-foreground); }
+.stay-ground-line { fill: none; stroke: var(--color-stay-terracotta); stroke-width: 3; stroke-linecap: round; opacity: .3; }
+.stay-ground-shadow { fill: var(--color-stay-ink); opacity: .12; }
+.stay-wall { fill: var(--color-stay-wall); stroke: var(--color-stay-ink); stroke-width: 2.5; }
+.stay-roof { fill: var(--color-stay-terracotta); stroke: var(--color-stay-ink); stroke-width: 3; stroke-linejoin: round; }
+.stay-roof-light { fill: var(--color-stay-roof-light); }
+.stay-chimney { fill: var(--color-stay-terracotta); stroke: var(--color-stay-ink); stroke-width: 2.5; }
+.stay-porch { fill: var(--color-stay-sand); stroke: var(--color-stay-ink); stroke-width: 2; }
+.stay-window { fill: var(--color-stay-window); stroke: var(--color-stay-ink); stroke-width: 2; animation: stay-window-glow 4s ease-in-out infinite; }
+.stay-window-1 { animation-delay: -1.4s; }
+.stay-window-2 { animation-delay: -2.8s; }
+.stay-window-line { fill: none; stroke: var(--color-stay-ink); stroke-width: 1.5; opacity: .65; }
+.stay-door { fill: var(--color-stay-forest); stroke: var(--color-stay-ink); stroke-width: 2.5; }
+.stay-door-knob, .stay-sign-dot { fill: var(--color-stay-sun); }
+.stay-sign { fill: var(--color-stay-forest); stroke: var(--color-stay-ink); stroke-width: 2.5; }
+.stay-sign-text { fill: var(--color-stay-cream); font-size: 13px; font-weight: 800; letter-spacing: 1.4px; }
+.stay-hotel-top { stop-color: var(--color-stay-hotel-top); }
+.stay-hotel-bottom { stop-color: var(--color-stay-hotel-bottom); }
+.stay-house-trim { fill: none; stroke: var(--color-stay-ink); stroke-width: 3; stroke-linecap: round; }
+.stay-tree { transform-box: fill-box; transform-origin: center bottom; animation: stay-tree-sway 5s ease-in-out infinite; }
+.stay-tree-trunk { fill: var(--color-stay-tree-trunk); }
+.stay-leaf { fill: var(--color-stay-forest); }
+.stay-leaf-dark { fill: var(--color-stay-leaf-dark); }
+.stay-leaf-light { fill: var(--color-stay-leaf-light); }
+.stay-smoke { animation: stay-smoke-rise 4s ease-out infinite; }
+.stay-smoke-fill { fill: var(--color-stay-cloud); opacity: .65; }
+.stay-smoke-late { opacity: .35; }
+.stay-building { transform-box: fill-box; transform-origin: center bottom; animation: stay-building-in .8s cubic-bezier(.22,1,.36,1) both; }
+.stay-villa { animation-delay: .15s; }
+.stay-hotel { animation-delay: .25s; }
+.stay-homestay { animation-delay: .35s; }
+.stay-traveler { transform-box: view-box; transform-origin: 322px 224px; animation: stay-enter-house 10s linear infinite; }
+.stay-traveler-body { animation: stay-walking-bob .5s ease-in-out infinite; }
+.stay-door-interior { fill: var(--color-stay-ink); }
+.stay-entry-door { transform-box: view-box; transform-origin: 751px 183px; animation: stay-door-open 10s ease-in-out infinite; }
+.stay-leg-left { transform-box: view-box; transform-origin: 313px 209px; animation: stay-walking-step .5s ease-in-out infinite; }
+.stay-leg-right { transform-box: view-box; transform-origin: 330px 209px; animation: stay-walking-step .5s ease-in-out -.25s infinite; }
+.stay-skin { fill: oklch(0.82 0.07 60); stroke: var(--color-stay-ink); stroke-width: 2; }
+.stay-hair, .stay-face { fill: var(--color-stay-ink); }
+.stay-shirt { fill: var(--color-stay-sun); stroke: var(--color-stay-ink); stroke-width: 2.5; }
+.stay-wave-arm { fill: none; stroke: var(--color-stay-ink); stroke-width: 6; stroke-linecap: round; }
+.stay-leg { fill: none; stroke: var(--color-stay-ink); stroke-width: 5; stroke-linecap: round; }
+.stay-suitcase { fill: var(--color-stay-terracotta); stroke: var(--color-stay-ink); stroke-width: 2.5; }
+.stay-suitcase-line { fill: none; stroke: var(--color-stay-ink); stroke-width: 2; stroke-linecap: round; }
+.stay-smile { fill: none; stroke: var(--color-stay-ink); stroke-width: 1.7; stroke-linecap: round; }
+@keyframes stay-cloud-drift { 0%,100% { transform: translateX(-7px); } 50% { transform: translateX(9px); } }
+@keyframes stay-sun-breathe { 0%,100% { transform: scale(1); } 50% { transform: scale(1.07); } }
+@keyframes stay-window-glow { 0%,100% { opacity: .72; } 50% { opacity: 1; } }
+@keyframes stay-tree-sway { 0%,100% { transform: rotate(-1.5deg); } 50% { transform: rotate(1.5deg); } }
+@keyframes stay-smoke-rise { 0% { opacity: 0; transform: translateY(8px); } 35% { opacity: .65; } 100% { opacity: 0; transform: translateY(-12px); } }
+@keyframes stay-building-in { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+@keyframes stay-enter-house {
+  0%, 8% { transform: translate(0, 0) scale(1); opacity: 1; }
+  56% { transform: translate(110px, -3px) scale(1); opacity: 1; }
+  68% { transform: translate(133px, -13px) scale(.68); opacity: 1; }
+  77%, 94% { transform: translate(133px, -17px) scale(.5); opacity: 0; }
+  95% { transform: translate(0, 0) scale(1); opacity: 0; }
+  100% { transform: translate(0, 0) scale(1); opacity: 1; }
+}
+@keyframes stay-door-open {
+  0%, 43%, 90%, 100% { transform: scaleX(1); }
+  54%, 79% { transform: scaleX(.12); }
+}
+@keyframes stay-walking-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-1.5px); } }
+@keyframes stay-walking-step { 0%, 100% { transform: rotate(-16deg); } 50% { transform: rotate(16deg); } }
+@media (min-width: 640px) { .stay-scene svg { height: 250px; } }
+@media (max-width: 639px) { .stay-scene svg { width: 125%; max-width: none; margin-left: -22.5%; height: 215px; } }
+@media (prefers-reduced-motion: reduce) { .stay-scene * { animation: none !important; } }
