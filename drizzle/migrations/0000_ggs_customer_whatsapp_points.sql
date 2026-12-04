@@ -1,0 +1,2 @@
+ALTER TABLE public.ggs_sales ADD COLUMN IF NOT EXISTS customer_wa text NOT NULL DEFAULT '';
+COMMENT ON COLUMN public.ggs_sales.customer_wa IS 'Optional normalized WhatsApp number; only transactions with a valid number qualify for customer loyalty points.';

@@ -1,5 +1,6 @@
 // Browser-safe shapes and sums for the GGS cashier (admin CMS, menu "Kasir").
 import { z } from "zod";
+import { ggsWaSchema } from "./ggs-wa";
 import { discountDateAllowed, type GgsDiscount } from "../../scripts/ggs-hair-studio/diskon";
 
 export const ggsSaleItemSchema = z.object({
@@ -19,6 +20,7 @@ export type GgsShare = z.infer<typeof ggsShareSchema>;
 export const ggsSaleSchema = z.object({
   studio: z.enum(["pria", "wanita"]),
   customer: z.string().trim().max(80),
+  customerWa: ggsWaSchema.optional(),
   staffId: z.string().max(60),
   items: z.array(ggsSaleItemSchema).min(1).max(50),
   payment: z.enum(["tunai", "qris", "transfer"]),
@@ -33,6 +35,7 @@ export type GgsSaleInput = z.infer<typeof ggsSaleSchema>;
 
 export type GgsSale = {
   id: string; createdAt: string; studio: "pria" | "wanita"; customer: string; staffId: string;
+  customerWa?: string;
   items: GgsSaleItem[]; total: number; paid: number; payment: "tunai" | "qris" | "transfer"; note: string;
   discountId?: string;
   /** Employee share: what the admin typed and the rupiah it came to. Never part of `total`. */

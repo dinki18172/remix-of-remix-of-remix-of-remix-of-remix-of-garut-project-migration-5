@@ -21,6 +21,7 @@ type FilterStudio = "semua" | Studio;
 type FilterBayar = "semua" | GgsSale["payment"];
 type Draft = {
   id: string; date: string; time: string; studio: Studio; customer: string; staffId: string;
+  customerWa: string;
   items: GgsSaleItem[]; payment: GgsSale["payment"]; paid: string; note: string; discountId: string;
 };
 
@@ -32,6 +33,7 @@ const namaStaf = (id: string) => {
 const angka = (value: string) => Math.max(0, Math.round(Number(value) || 0));
 const draftDari = (s: GgsSale): Draft => ({
   id: s.id, ...waktuTransaksiJakarta(s.createdAt), studio: s.studio, customer: s.customer, staffId: s.staffId,
+  customerWa: s.customerWa ?? "",
   items: s.items.map((i) => ({ ...i })), payment: s.payment, paid: String(s.paid), note: s.note, discountId: s.discountId ?? "",
 });
 const labelStudio = (studio: Studio) => studio === "pria" ? "Cowok · GGS Barber" : "Cewek · GGS Beauty";
@@ -63,7 +65,7 @@ export function TransaksiGgs({ diskon }: { diskon: GgsDiscount[] }) {
     if (studio !== "semua" && s.studio !== studio) return false;
     if (bayar !== "semua" && s.payment !== bayar) return false;
     if (!kata) return true;
-    const isi = [s.customer, s.note, namaStaf(s.staffId), s.discountId ?? "", ...s.items.map((i) => i.name)].join(" ").toLowerCase();
+    const isi = [s.customer, s.customerWa ?? "", s.note, namaStaf(s.staffId), s.discountId ?? "", ...s.items.map((i) => i.name)].join(" ").toLowerCase();
     return isi.includes(kata);
   }), [semua, studio, bayar, kata]);
   const total = sales.reduce((sum, s) => sum + s.total, 0);
@@ -75,7 +77,7 @@ export function TransaksiGgs({ diskon }: { diskon: GgsDiscount[] }) {
       return ubah({ data: {
         id: draft.id, createdAt: gabungWaktuJakarta(draft.date, draft.time),
         sale: {
-          studio: draft.studio, customer: draft.customer.trim(), staffId: draft.staffId, items: draft.items,
+          studio: draft.studio, customer: draft.customer.trim(), customerWa: draft.customerWa, staffId: draft.staffId, items: draft.items,
           payment: draft.payment, paid: draft.payment === "tunai" ? angka(draft.paid) : totalPenjualan(draft.items),
           note: draft.note.trim(), ...(draft.discountId ? { discountId: draft.discountId } : {}),
         },
@@ -246,6 +248,7 @@ function FormEdit({ draft, setDraft, diskon, pending, onSubmit }: { draft: Draft
       <label className="text-sm">Jam transaksi<Input required type="time" value={draft.time} onChange={(e) => patch({ time: e.target.value })} className="mt-1 bg-white" data-testid="edit-jam" /></label>
       <label className="text-sm">Studio<select value={draft.studio} onChange={(e) => patch({ studio: e.target.value as Studio, staffId: "", discountId: "" })} className="mt-1 h-9 w-full rounded-md border bg-white px-2"><option value="pria">Cowok · GGS Barber</option><option value="wanita">Cewek · GGS Beauty</option></select></label>
       <label className="text-sm">Nama pelanggan<Input value={draft.customer} maxLength={80} onChange={(e) => patch({ customer: e.target.value })} className="mt-1 bg-white" data-testid="edit-pelanggan" /></label>
+      <label className="text-sm">Nomor WA (opsional untuk poin)<Input type="tel" value={draft.customerWa} maxLength={30} onChange={(e) => patch({ customerWa: e.target.value })} className="mt-1" /><span className="text-xs text-muted-foreground">Kosong = 0 poin</span></label>
       <label className="text-sm">Dikerjakan oleh<select value={draft.staffId} onChange={(e) => patch({ staffId: e.target.value })} className="mt-1 h-9 w-full rounded-md border bg-white px-2"><option value="">Belum diisi</option>{draft.staffId && !anggota.some((m) => m.id === draft.staffId) && <option value={draft.staffId}>{draft.staffId}</option>}{anggota.map((m) => <option key={m.id} value={m.id}>{m.name ?? m.role}</option>)}</select></label>
       <label className="text-sm">Cara bayar<select value={draft.payment} onChange={(e) => patch({ payment: e.target.value as GgsSale["payment"] })} className="mt-1 h-9 w-full rounded-md border bg-white px-2" data-testid="edit-bayar"><option value="tunai">Tunai</option><option value="qris">QRIS</option><option value="transfer">Transfer</option></select></label>
     </div>
@@ -273,6 +276,7 @@ function DetailTransaksi({ sale: s, diskon, onEdit, onDelete }: { sale: GgsSale;
   const promo = diskon.find((d) => d.id === s.discountId);
   const baris: [string, string][] = [
     ["Tanggal & jam", formatWaktuTransaksi(s.createdAt)], ["Studio", labelStudio(s.studio)], ["Pelanggan", s.customer || "-"],
+    ["Nomor WA", s.customerWa ? `+${s.customerWa}` : "Tanpa nomor · tidak mendapat poin"],
     ["Karyawan", namaStaf(s.staffId) || "-"], ["Cara bayar", s.payment.toUpperCase()], ["Uang diterima", rupiah(s.paid)],
     ["Kembalian", rupiah(kembalian(s.total, s.paid))], ["Diskon", s.discountId ? promo?.title ?? s.discountId : "-"],
     ["Bagi hasil karyawan", s.share?.amount ? `${rupiah(s.share.amount)}${s.share.type === "persen" ? ` (${s.share.value}%)` : ""} — tidak masuk tagihan` : "-"],

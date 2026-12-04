@@ -467,6 +467,7 @@ export type Database = {
         Row: {
           created_at: string
           customer: string
+          customer_wa: string
           discount_id: string | null
           id: string
           items: NonNullable<Json>
@@ -484,6 +485,7 @@ export type Database = {
         Insert: {
           created_at?: string
           customer?: string
+          customer_wa?: string
           discount_id?: string | null
           id?: string
           items: NonNullable<Json>
@@ -500,6 +502,7 @@ export type Database = {
         Update: {
           created_at?: string
           customer?: string
+          customer_wa?: string
           discount_id?: string | null
           id?: string
           items?: NonNullable<Json>

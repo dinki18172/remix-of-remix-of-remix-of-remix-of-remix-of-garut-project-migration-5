@@ -1,10 +1,11 @@
 import { KonfirmasiHapus } from "@/components/ggs-konfirmasi-hapus";
 import { BackupGgs } from "@/components/ggs-admin-backup";
+import { PoinGgs } from "@/components/ggs-admin-poin";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState, type CSSProperties, type FormEvent } from "react";
-import { Calculator, DatabaseBackup, UserCheck, HandCoins, LayoutDashboard, Menu, ReceiptText, TicketPercent, X, LogOut, Plus, Trash2, Save, ExternalLink, Search, ChevronDown } from "lucide-react";
+import { Calculator, DatabaseBackup, UserCheck, HandCoins, LayoutDashboard, Menu, ReceiptText, TicketPercent, Trophy, X, LogOut, Plus, Trash2, Save, ExternalLink, Search, ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -88,6 +89,7 @@ const MENU = [
   { id: "kasir", grup: "HARIAN", label: "Kasir", info: "Catat pembayaran pelanggan. Transaksi tersimpan dan sama di semua perangkat admin.", Icon: Calculator },
   { id: "karyawan", grup: "HARIAN", label: "Karyawan", info: "Hari ini: tandai karyawan penuh atau buka lagi. Jadwal tetap: hari masuk, jam kerja, dan libur. Pelanggan melihat keduanya di jadwal web GGS.", Icon: UserCheck },
   { id: "transaksi", grup: "LAPORAN", label: "Transaksi", info: "Lihat semua transaksi, edit data lama dan keterangan, hapus, atau unduh datanya.", Icon: ReceiptText },
+  { id: "poin", grup: "LAPORAN", label: "Poin & peringkat", info: "Poin pelanggan dari transaksi dengan nomor WhatsApp.", Icon: Trophy },
   { id: "bagi", grup: "LAPORAN", label: "Bagi hasil karyawan", info: "Bagian tiap karyawan dari transaksi kasir. Tidak termasuk tagihan pelanggan.", Icon: HandCoins },
   { id: "dashboard", grup: "LAPORAN", label: "Dashboard", info: "Omzet dan transaksi kasir per periode, untuk Cowok dan Cewek.", Icon: LayoutDashboard },
   { id: "backup", grup: "LAPORAN", label: "Backup data", info: "Unduh semua data GGS ke satu file, atau pulihkan dari file backup.", Icon: DatabaseBackup },
@@ -174,7 +176,7 @@ function EditorGgs() {
         <div className={`mx-auto px-4 py-6 lg:px-8 ${tab === "kasir" || tab === "karyawan" || tab === "bagi" || tab === "dashboard" || tab === "transaksi" ? "max-w-[1760px]" : "max-w-5xl"}`}>
           <h1 className="text-2xl font-semibold">{aktif.label}</h1>
           <p className="mt-1 text-sm text-[#6b5a4a]">{aktif.info}</p>
-          {tab === "backup" ? <BackupGgs /> : tab === "dashboard" ? <DashboardGgs /> : tab === "transaksi" ? <TransaksiGgs diskon={diskon} /> : <>
+          {tab === "poin" ? <PoinGgs /> : tab === "backup" ? <BackupGgs /> : tab === "dashboard" ? <DashboardGgs /> : tab === "transaksi" ? <TransaksiGgs diskon={diskon} /> : <>
           <div className="my-5 grid w-full max-w-md grid-cols-2 gap-1 rounded-full bg-white p-1 shadow-sm" role="tablist" aria-label="Studio">
             {STUDIO.map((t) => (
               <button key={t.id} type="button" role="tab" aria-selected={studio === t.id} onClick={() => setStudio(t.id)} data-testid={`ggs-admin-studio-${t.id}`}

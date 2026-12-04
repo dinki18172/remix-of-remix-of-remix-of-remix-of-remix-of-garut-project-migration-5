@@ -153,7 +153,8 @@ export async function receiptBytes(s: Struk): Promise<Uint8Array> {
   rule(); line(`TOTAL ${rupiah(s.total)}`, false, true);
   line(`Bayar: ${{ tunai: "Tunai", qris: "QRIS", transfer: "Transfer" }[s.bayar]}`);
   if (s.bayar === "tunai") { line(`Diterima: ${rupiah(s.diterima)}`); line(`Kembali: ${rupiah(s.kembali)}`); }
-  rule(); line(`Poin: ${s.poin.toLocaleString("id-ID")}`, true, true); line(KETERANGAN_POIN, true);
+  if (s.customerWa) line(`WA pelanggan: ${s.customerWa}`);
+  rule(); line(`Poin: ${s.poin.toLocaleString("id-ID")}`, true, true); line(s.customerWa ? KETERANGAN_POIN : "Tanpa nomor WA: 0 poin", true);
   rule(); line("Terima kasih sudah datang!", true); line("Sampai jumpa lagi di GGS.", true);
   if (y > canvas.height) throw new Error("Struk terlalu panjang; gunakan PDF");
   return rasterEscPos(ctx.getImageData(0, 0, 384, y).data, 384, y);

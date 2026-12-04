@@ -87,13 +87,14 @@ export const aturStatusKaryawanGgs = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
-const KOLOM_SALE = "id, created_at, studio, customer, staff_id, items, total, paid, payment, note, discount_id, share_type, share_value, share_amount";
+const KOLOM_SALE = "id, created_at, studio, customer, customer_wa, staff_id, items, total, paid, payment, note, discount_id, share_type, share_value, share_amount";
 type BarisSale = {
   id: string; created_at: string; studio: string; customer: string; staff_id: string; items: unknown; total: number; paid: number;
+  customer_wa: string;
   payment: string; note: string; discount_id: string | null; share_type: string; share_value: number; share_amount: number;
 };
 const keSale = (r: BarisSale): GgsSale => ({
-  id: r.id, createdAt: r.created_at, studio: r.studio as GgsSale["studio"], customer: r.customer, staffId: r.staff_id,
+  id: r.id, createdAt: r.created_at, studio: r.studio as GgsSale["studio"], customer: r.customer, customerWa: r.customer_wa, staffId: r.staff_id,
   items: z.array(ggsSaleItemSchema).catch([]).parse(r.items), total: r.total, paid: r.paid,
   payment: r.payment as GgsSale["payment"], note: r.note, discountId: r.discount_id ?? "",
   ...(r.share_type === "persen" || r.share_type === "rupiah" ? { share: { type: r.share_type, value: r.share_value, amount: r.share_amount } } : {}),
@@ -120,12 +121,12 @@ export const catatPenjualanGgs = createServerFn({ method: "POST" })
     }
     const paid = data.payment === "tunai" ? data.paid : total;
     const { data: baru, error } = await supabaseAdmin.from("ggs_sales").insert({
-      studio: data.studio, customer: data.customer, staff_id: data.staffId, items: data.items, total,
+      studio: data.studio, customer: data.customer, customer_wa: data.customerWa ?? "", staff_id: data.staffId, items: data.items, total,
       paid, payment: data.payment, note: data.note,
       discount_id: data.discountId ?? null, ...kolomBagiHasil(total, data.staffId, data.share),
     }).select("id, created_at").single();
     if (error) throw new Error("Transaksi gagal disimpan. Coba lagi.");
-    return { ok: true, id: baru.id as string, createdAt: baru.created_at as string, paid, total, bagian: bagiHasil(total, data.staffId ? data.share : undefined) };
+    return { ok: true, id: baru.id as string, createdAt: baru.created_at as string, customerWa: data.customerWa ?? "", paid, total, bagian: bagiHasil(total, data.staffId ? data.share : undefined) };
   });
 
 export const daftarPenjualanGgs = createServerFn({ method: "GET" })
@@ -160,7 +161,7 @@ export const ubahPenjualanGgs = createServerFn({ method: "POST" })
     const total = totalPenjualan(sale.items);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: lama, error: bacaError } = await supabaseAdmin.from("ggs_sales")
-      .select("discount_id, studio, items, share_type, share_value").eq("id", data.id).maybeSingle();
+      .select("discount_id, studio, items, share_type, share_value, customer_wa").eq("id", data.id).maybeSingle();
     if (bacaError) throw new Error("Transaksi belum bisa diperiksa. Coba lagi.");
     if (!lama) throw new Error("Transaksi tidak ditemukan atau sudah dihapus.");
 
@@ -177,7 +178,7 @@ export const ubahPenjualanGgs = createServerFn({ method: "POST" })
     }
 
     const { data: updated, error } = await supabaseAdmin.from("ggs_sales").update({
-      created_at: data.createdAt, studio: sale.studio, customer: sale.customer, staff_id: sale.staffId,
+      created_at: data.createdAt, studio: sale.studio, customer: sale.customer, customer_wa: sale.customerWa ?? lama.customer_wa, staff_id: sale.staffId,
       items: sale.items, total, paid: sale.payment === "tunai" ? sale.paid : total,
       payment: sale.payment, note: sale.note, discount_id: sale.discountId ?? null,
       // An edit that does not mention the share keeps the admin's rule and recomputes it for the new bill.

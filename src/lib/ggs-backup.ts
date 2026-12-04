@@ -1,6 +1,7 @@
 // Browser-safe format of the GGS admin "Backup data" file: settings (jadwal, diskon) plus cashier transactions.
 import { z } from "zod";
 import { ggsDiscountListSchema, ggsScheduleSchema } from "./ggs-cms";
+import { ggsWaSchema } from "./ggs-wa";
 
 export const GGS_BACKUP_FORMAT = "ggs-backup-v1";
 
@@ -9,6 +10,7 @@ export const ggsBackupSaleSchema = z.object({
   id: z.string().uuid(),
   studio: z.enum(["pria", "wanita"]),
   customer: z.string().max(200),
+  customer_wa: ggsWaSchema.default(""),
   items: z.array(z.unknown()).max(200),
   total: uang,
   paid: uang,

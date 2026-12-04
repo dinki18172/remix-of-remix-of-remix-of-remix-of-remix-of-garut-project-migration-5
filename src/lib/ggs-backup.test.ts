@@ -12,6 +12,14 @@ describe("backup GGS", () => {
     expect(bacaBackupGgs("{}").ok).toBe(false);
     expect(bacaBackupGgs("bukan json").ok).toBe(false);
   });
+  it("backup menyimpan nomor WA untuk memulihkan peringkat", () => {
+    const r = bacaBackupGgs(JSON.stringify({ format: GGS_BACKUP_FORMAT, dibuat: "x", pengaturan: {}, transaksi: [{ ...sale, customer_wa: "6281234567890" }] }));
+    expect(r.ok && r.backup.transaksi[0]?.customer_wa).toBe("6281234567890");
+  });
+  it("backup lama tanpa WA tetap diterima dengan nomor kosong", () => {
+    const r = bacaBackupGgs(JSON.stringify({ format: GGS_BACKUP_FORMAT, dibuat: "x", pengaturan: {}, transaksi: [sale] }));
+    expect(r.ok && r.backup.transaksi[0]?.customer_wa).toBe("");
+  });
 });
 
 import { ringkasanTransaksi } from "./ggs-ekspor";

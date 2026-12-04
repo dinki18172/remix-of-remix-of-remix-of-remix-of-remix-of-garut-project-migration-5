@@ -6,7 +6,9 @@ import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Banknote, CheckCircle2, Minus, Plus, Printer, QrCode, Receipt, Search, ShoppingBag, Trash2, Wallet } from "lucide-react";
 import { KertasStruk, StrukDialog, TombolStruk } from "@/components/ggs-struk";
-import { buatStruk, poinStruk, type Struk } from "@/lib/ggs-struk";
+import { buatStruk, poinPelanggan, type Struk } from "@/lib/ggs-struk";
+import { normalisasiWa } from "@/lib/ggs-wa";
+import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import CONTENT from "@/data/ggs-hair-studio-content.json";
@@ -40,6 +42,10 @@ export function KasirGgs({ studio, diskon }: { studio: Studio; diskon: GgsDiscou
   const [cari, setCari] = useState("");
   const [kategori, setKategori] = useState<Record<Studio, string>>({ pria: "", wanita: "" });
   const [pelanggan, setPelanggan] = useState("");
+  const [pakaiWa, setPakaiWa] = useState(false);
+  const [nomorWa, setNomorWa] = useState("");
+  const customerWa = pakaiWa ? normalisasiWa(nomorWa) : "";
+  const waSalah = pakaiWa && !customerWa;
   const [staf, setStaf] = useState<Record<Studio, string>>({ pria: "", wanita: "" });
   const [bayar, setBayar] = useState<Bayar>("tunai");
   const [bagi, setBagi] = useState<{ type: GgsShare["type"]; value: string }>({ type: "persen", value: "" });
@@ -84,17 +90,18 @@ export function KasirGgs({ studio, diskon }: { studio: Studio; diskon: GgsDiscou
     mutationFn: () => {
       const discountId = baris.find((b) => b.discountId)?.discountId;
       return catat({ data: {
-        studio, customer: pelanggan, staffId: staf[studio], payment: bayar, paid: bayar === "tunai" ? uang : total, note: "",
+        studio, customer: pelanggan, customerWa: pakaiWa ? nomorWa : "", staffId: staf[studio], payment: bayar, paid: bayar === "tunai" ? uang : total, note: "",
         ...(discountId ? { discountId } : {}),
         ...(share ? { share } : {}),
         items: baris.map(({ name, price, qty }) => ({ name, price, qty })),
       } });
     },
     onSuccess: (r) => {
-      setStruk(buatStruk({ id: r.id, createdAt: r.createdAt, studio, customer: pelanggan, staffId: staf[studio], items: baris.map(({ name, price, qty }) => ({ name, price, qty })), total: r.total, paid: r.paid, payment: bayar, note: "" }, namaStaf(staf[studio])));
+      setStruk(buatStruk({ id: r.id, createdAt: r.createdAt, studio, customer: pelanggan, customerWa: r.customerWa, staffId: staf[studio], items: baris.map(({ name, price, qty }) => ({ name, price, qty })), total: r.total, paid: r.paid, payment: bayar, note: "" }, namaStaf(staf[studio])));
       setPesan(`Transaksi ${rupiah(r.total)} tersimpan.${bayar === "tunai" && uang > r.total ? ` Kembalian ${rupiah(kembalian(r.total, uang))}.` : ""}${r.bagian > 0 ? ` Bagi hasil ${namaStaf(staf[studio])} ${rupiah(r.bagian)} dicatat.` : ""}`);
       setKeranjang((k) => ({ ...k, [studio]: [] })); setPelanggan(""); setDiterima(""); setBagi((b) => ({ ...b, value: "" }));
       setTanggal(jakartaToday());
+      setNomorWa(""); setPakaiWa(false);
       void qc.invalidateQueries({ queryKey: ["ggs-sales"] });
     },
     onError: () => setPesan("Transaksi gagal disimpan. Coba lagi."),
@@ -106,9 +113,9 @@ export function KasirGgs({ studio, diskon }: { studio: Studio; diskon: GgsDiscou
   const kurang = bayar === "tunai" && uang < total;
   const draf: Struk = {
     no: "DRAF", waktu: new Intl.DateTimeFormat("id-ID", { timeZone: "Asia/Jakarta", dateStyle: "medium" }).format(new Date()),
-    studio, pelanggan, karyawan: namaStaf(staf[studio]), bayar, total,
+    studio, pelanggan, customerWa, karyawan: namaStaf(staf[studio]), bayar, total,
     items: baris.map((b) => ({ name: b.name, qty: b.qty, price: b.price, subtotal: b.price * b.qty })),
-    diterima: bayar === "tunai" ? uang : total, kembali: bayar === "tunai" ? kembalian(total, uang) : 0, poin: poinStruk(total),
+    diterima: bayar === "tunai" ? uang : total, kembali: bayar === "tunai" ? kembalian(total, uang) : 0, poin: poinPelanggan(total, customerWa),
   };
   const jumlahItem = baris.reduce((n, b) => n + b.qty, 0);
   const cepat = [...new Set([total, Math.ceil(total / 50000) * 50000, Math.ceil(total / 100000) * 100000])].filter((v) => v > 0).slice(0, 3);
@@ -229,6 +236,11 @@ export function KasirGgs({ studio, diskon }: { studio: Studio; diskon: GgsDiscou
               </select>
             </label>
           </div>
+          <div className="mt-3 space-y-2 border-t border-border pt-3">
+            <div className="flex items-center justify-between gap-3"><label htmlFor="kasir-pakai-wa" className="text-sm font-medium">Nomor WA untuk poin</label><Switch id="kasir-pakai-wa" checked={pakaiWa} onCheckedChange={setPakaiWa} /></div>
+            {pakaiWa && <label className="block text-sm">Nomor WhatsApp<Input type="tel" inputMode="tel" autoComplete="tel" value={nomorWa} maxLength={30} onChange={(e) => setNomorWa(e.target.value)} placeholder="08… atau +62…" className="mt-1 h-10" aria-invalid={!!nomorWa && waSalah} /></label>}
+            <p className="text-xs text-muted-foreground" role="status">{pakaiWa ? customerWa ? `Poin didapat: ${poinPelanggan(total, customerWa).toLocaleString("id-ID")} · WA +${customerWa}` : "Masukkan nomor WA yang valid untuk mendapat poin." : "Tanpa nomor WA · 0 poin"}</p>
+          </div>
           <div className="mt-3" data-testid="kasir-bagi-hasil">
             <p className="text-sm font-medium">Bagi hasil karyawan <span className="text-xs font-normal opacity-60">(opsional, tidak masuk tagihan)</span></p>
             <div className="mt-1 flex gap-2">
@@ -284,7 +296,7 @@ export function KasirGgs({ studio, diskon }: { studio: Studio; diskon: GgsDiscou
               <p className="mt-1.5 text-xs opacity-60">Pelanggan tetap membayar {rupiah(total)}. Bagian karyawan tercatat di menu Bagi hasil karyawan.</p>
             </div>
           )}
-          <Button type="button" className="mt-3 h-12 w-full rounded-xl bg-(--ggs-aksen) text-base text-white shadow-lg hover:bg-(--ggs-aksen-tua)" disabled={!baris.length || !total || kurang || simpan.isPending} onClick={() => simpan.mutate()}>
+          <Button type="button" className="mt-3 h-12 w-full rounded-xl bg-(--ggs-aksen) text-base text-white shadow-lg hover:bg-(--ggs-aksen-tua)" disabled={!baris.length || !total || kurang || waSalah || simpan.isPending} onClick={() => simpan.mutate()}>
             {simpan.isPending ? "Menyimpan…" : <><CheckCircle2 />Simpan transaksi</>}
           </Button>
           {kurang && !!baris.length && <p className="mt-2 text-xs opacity-60">Isi uang diterima minimal sebesar total.</p>}

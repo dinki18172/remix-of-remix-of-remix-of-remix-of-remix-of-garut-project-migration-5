@@ -1,5 +1,13 @@
 {
   "version": "7",
   "dialect": "postgresql",
-  "entries": []
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1796416618958,
+      "tag": "0000_ggs_customer_whatsapp_points",
+      "breakpoints": true
+    }
+  ]
 }

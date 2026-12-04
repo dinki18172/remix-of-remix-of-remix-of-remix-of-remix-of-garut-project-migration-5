@@ -1,5 +1,9 @@
 # Roadmap
 
+- [ ] GGS admin: menu Poin dan peringkat pelanggan
+- [ ] GGS kasir: nomor WA opsional; tanpa nomor tidak mendapat poin; simpan nomor pada transaksi dan struk
+- [ ] GGS remix: simpan perubahan menu dan dukungan backup nomor WA; data asli tidak bisa otomatis ikut karena remix Cloud tidak menyalin baris
+
 - [x] GGS admin: Backup data (unduh & pulihkan)
 - [x] GGS admin: transaksi bisa diunduh Excel dan PDF
 - [x] GGS admin: detail transaksi, edit, dan semua hapus pakai konfirmasi

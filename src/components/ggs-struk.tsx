@@ -21,10 +21,10 @@ function htmlStruk(s: Struk, logo: string) {
 hr{border:0;border-top:1px dashed #000;margin:6px 0}img{width:22mm;height:22mm;object-fit:contain;filter:grayscale(1)}.big{font-size:14px}.s{font-size:10px}
 </style></head><body>
 <div class="c"><img src="${logo}" alt=""><div class="b big">${esc(k.nama)}</div><div class="s">WA ${k.wa}<br>IG ${k.ig}</div></div><hr>
-${baris("No", s.no)}${baris("Waktu", esc(s.waktu))}${s.pelanggan ? baris("Pelanggan", esc(s.pelanggan)) : ""}${s.karyawan ? baris("Dilayani", esc(s.karyawan)) : ""}<hr>
+${baris("No", s.no)}${baris("Waktu", esc(s.waktu))}${s.pelanggan ? baris("Pelanggan", esc(s.pelanggan)) : ""}${s.customerWa ? baris("WA pelanggan", esc(s.customerWa)) : ""}${s.karyawan ? baris("Dilayani", esc(s.karyawan)) : ""}<hr>
 ${s.items.map((i) => `<div class="b">${esc(i.name)}</div>${baris(`${i.qty} x ${rupiah(i.price)}`, rupiah(i.subtotal))}`).join("")}<hr>
 ${baris("TOTAL", rupiah(s.total), "b big")}${baris("Bayar", BAYAR[s.bayar])}${s.bayar === "tunai" ? baris("Diterima", rupiah(s.diterima)) + baris("Kembali", rupiah(s.kembali)) : ""}<hr>
-<div class="c"><div class="b">Poin didapat: ${s.poin.toLocaleString('id-ID')}</div><div class="s">${KETERANGAN_POIN}</div></div><hr>
+<div class="c"><div class="b">Poin didapat: ${s.poin.toLocaleString('id-ID')}</div><div class="s">${s.customerWa ? KETERANGAN_POIN : "Tanpa nomor WA · 0 poin"}</div></div><hr>
 <div class="c">Terima kasih sudah datang!<br>Sampai jumpa lagi di GGS.<br><span class="s">Booking: WA ${k.wa}</span></div>
 </body></html>`;
 }
@@ -45,7 +45,7 @@ async function pdfStruk(s: Struk) {
   const { jsPDF } = await import("jspdf");
   const k = GGS_KONTAK[s.studio];
   const W = 58, x0 = 4, x1 = W - 4;
-  const tinggi = 104 + s.items.length * 9;
+  const tinggi = 110 + s.items.length * 9;
   const d = new jsPDF({ unit: "mm", format: [W, tinggi] });
   let y = 6;
   try {
@@ -57,10 +57,11 @@ async function pdfStruk(s: Struk) {
   const garis = () => { d.setLineDashPattern([0.8, 0.8], 0); d.line(x0, y - 1, x1, y - 1); y += 2.5; };
   c(k.nama, 11, true); y += 1; c(`WA ${k.wa}`, 7); c(`IG ${k.ig}`, 7); y += 1; garis();
   r("No", s.no); r("Waktu", s.waktu); if (s.pelanggan) r("Pelanggan", s.pelanggan.slice(0, 18)); if (s.karyawan) r("Dilayani", s.karyawan.slice(0, 18)); garis();
+  if (s.customerWa) r("WA pelanggan", s.customerWa);
   for (const i of s.items) { d.setFont("courier", "bold"); d.setFontSize(7.5); d.text(d.splitTextToSize(i.name, x1 - x0)[0], x0, y); y += 3.4; r(`${i.qty} x ${rupiah(i.price)}`, rupiah(i.subtotal)); y += 0.8; }
   garis(); r("TOTAL", rupiah(s.total), 10, true); y += 0.5; r("Bayar", BAYAR[s.bayar]);
   if (s.bayar === "tunai") { r("Diterima", rupiah(s.diterima)); r("Kembali", rupiah(s.kembali)); }
-  garis(); c(`Poin didapat: ${s.poin.toLocaleString("id-ID")}`, 8, true); c(KETERANGAN_POIN, 6.5); y += 1; garis();
+  garis(); c(`Poin didapat: ${s.poin.toLocaleString("id-ID")}`, 8, true); c(s.customerWa ? KETERANGAN_POIN : "Tanpa nomor WA: 0 poin", 6.5); y += 1; garis();
   c("Terima kasih sudah datang!", 7.5); c("Sampai jumpa lagi di GGS.", 7.5);
   return d;
 }
@@ -74,7 +75,7 @@ export async function kirimWaStruk(s: Struk) {
   const teks = `Struk ${GGS_KONTAK[s.studio].nama} · ${rupiah(s.total)}. Terima kasih!`;
   if (navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file], text: teks }); return; } catch { return; } }
   d.save(namaPdf(s));
-  window.open(`https://wa.me/?text=${encodeURIComponent(teks + " (PDF struk terlampir)")}`, "_blank", "noopener");
+  window.open(`https://wa.me/${s.customerWa ?? ""}?text=${encodeURIComponent(teks + " (PDF struk terlampir)")}`, "_blank", "noopener");
 }
 
 export function KertasStruk({ struk }: { struk: Struk }) {
@@ -88,6 +89,7 @@ export function KertasStruk({ struk }: { struk: Struk }) {
       <hr className="my-2 border-dashed border-black" />
       <R a="No" b={struk.no} /><R a="Waktu" b={struk.waktu} />
       {struk.pelanggan && <R a="Pelanggan" b={struk.pelanggan} />}{struk.karyawan && <R a="Dilayani" b={struk.karyawan} />}
+      {struk.customerWa && <R a="WA pelanggan" b={struk.customerWa} />}
       <hr className="my-2 border-dashed border-black" />
       {!struk.items.length && <p className="text-center opacity-60">Belum ada layanan</p>}
       {struk.items.map((i, n) => <div key={n}><p className="font-bold">{i.name}</p><R a={`${i.qty} x ${rupiah(i.price)}`} b={rupiah(i.subtotal)} /></div>)}
@@ -97,7 +99,7 @@ export function KertasStruk({ struk }: { struk: Struk }) {
       {struk.bayar === "tunai" && <><R a="Diterima" b={rupiah(struk.diterima)} /><R a="Kembali" b={rupiah(struk.kembali)} /></>}
       <hr className="my-2 border-dashed border-black" />
       <p className="text-center font-bold" data-testid="struk-poin">Poin didapat: {struk.poin.toLocaleString("id-ID")}</p>
-      <p className="text-center text-[10px]">{KETERANGAN_POIN}</p>
+      <p className="text-center text-[10px]">{struk.customerWa ? KETERANGAN_POIN : "Tanpa nomor WA · 0 poin"}</p>
       <hr className="my-2 border-dashed border-black" />
       <p className="text-center">Terima kasih sudah datang!<br />Sampai jumpa lagi di GGS.</p>
     </div>

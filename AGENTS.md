@@ -59,3 +59,4 @@ use the editor.
 - GGS Bluetooth printing uses a browser-only shared BLE connection and ESC/POS raster receipts with serialized writes; why: all receipt views share device state, logos and text print consistently, and unsupported classic Bluetooth printers retain system-print fallback.
 - GGS public attendance uses the schedule-specific team subset and filtered summary, not the portrait team list; why: customer attendance totals match the visible schedule while CMS staff and public team photos remain intact.
 - Remix recovery seeds only bundled GGS schedule and discount defaults with insert-if-missing; actual cashier sales and CMS edits travel through the private GGS backup, because remix copies schema but not data.
+- GGS customer loyalty uses the optional normalized WhatsApp column on sales and a shared browser-safe ranking helper; why: receipts, rankings, edits and backups must agree without a separate mutable points balance.
