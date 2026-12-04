@@ -1,13 +1,5 @@
 {
   "version": "7",
   "dialect": "postgresql",
-  "entries": [
-    {
-      "idx": 0,
-      "version": "7",
-      "when": 1796410679343,
-      "tag": "0000_ggs_cms_private_reads",
-      "breakpoints": true
-    }
-  ]
+  "entries": []
 }
