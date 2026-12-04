@@ -118,13 +118,14 @@ export const catatPenjualanGgs = createServerFn({ method: "POST" })
       if (!diskonUntukPenjualan(list, data.discountId, data.studio, data.items, jakartaToday()))
         throw new Error("Diskon tidak berlaku untuk studio, tanggal, atau item pesanan ini.");
     }
-    const { error } = await supabaseAdmin.from("ggs_sales").insert({
+    const paid = data.payment === "tunai" ? data.paid : total;
+    const { data: baru, error } = await supabaseAdmin.from("ggs_sales").insert({
       studio: data.studio, customer: data.customer, staff_id: data.staffId, items: data.items, total,
-      paid: data.payment === "tunai" ? data.paid : total, payment: data.payment, note: data.note,
+      paid, payment: data.payment, note: data.note,
       discount_id: data.discountId ?? null, ...kolomBagiHasil(total, data.staffId, data.share),
-    });
+    }).select("id, created_at").single();
     if (error) throw new Error("Transaksi gagal disimpan. Coba lagi.");
-    return { ok: true, total, bagian: bagiHasil(total, data.staffId ? data.share : undefined) };
+    return { ok: true, id: baru.id as string, createdAt: baru.created_at as string, paid, total, bagian: bagiHasil(total, data.staffId ? data.share : undefined) };
   });
 
 export const daftarPenjualanGgs = createServerFn({ method: "GET" })

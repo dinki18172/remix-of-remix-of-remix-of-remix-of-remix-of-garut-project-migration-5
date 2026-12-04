@@ -4,7 +4,9 @@ import { KonfirmasiHapus } from "@/components/ggs-konfirmasi-hapus";
 import { useMemo, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Minus, Plus, Search, Trash2 } from "lucide-react";
+import { Banknote, CheckCircle2, Minus, Plus, Printer, Receipt, Search, ShoppingBag, Sparkles, Trash2, Wallet } from "lucide-react";
+import { StrukDialog } from "@/components/ggs-struk";
+import { buatStruk, type Struk } from "@/lib/ggs-struk";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import CONTENT from "@/data/ggs-hair-studio-content.json";
@@ -27,7 +29,7 @@ const namaStaf = (id: string) => {
 };
 const jam = (iso: string) => new Intl.DateTimeFormat("id-ID", { timeZone: "Asia/Jakarta", hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
 const angka = (v: string) => Math.max(0, Math.round(Number(v) || 0));
-const kartu = "rounded-xl bg-white p-4";
+const kartu = "rounded-2xl border border-black/5 bg-white p-4 shadow-[0_1px_2px_rgba(0,0,0,.04),0_8px_24px_-12px_rgba(0,0,0,.12)] sm:p-5";
 
 export function KasirGgs({ studio, diskon }: { studio: Studio; diskon: GgsDiscount[] }) {
   const qc = useQueryClient();
@@ -44,6 +46,7 @@ export function KasirGgs({ studio, diskon }: { studio: Studio; diskon: GgsDiscou
   const [diterima, setDiterima] = useState("");
   const [lain, setLain] = useState({ name: "", price: "" });
   const [pesan, setPesan] = useState("");
+  const [struk, setStruk] = useState<Struk | null>(null);
   const today = jakartaToday();
   const [tanggal, setTanggal] = useState(today);
 
@@ -88,6 +91,7 @@ export function KasirGgs({ studio, diskon }: { studio: Studio; diskon: GgsDiscou
       } });
     },
     onSuccess: (r) => {
+      setStruk(buatStruk({ id: r.id, createdAt: r.createdAt, studio, customer: pelanggan, staffId: staf[studio], items: baris.map(({ name, price, qty }) => ({ name, price, qty })), total: r.total, paid: r.paid, payment: bayar, note: "" }, namaStaf(staf[studio])));
       setPesan(`Transaksi ${rupiah(r.total)} tersimpan.${bayar === "tunai" && uang > r.total ? ` Kembalian ${rupiah(kembalian(r.total, uang))}.` : ""}${r.bagian > 0 ? ` Bagi hasil ${namaStaf(staf[studio])} ${rupiah(r.bagian)} dicatat.` : ""}`);
       setKeranjang((k) => ({ ...k, [studio]: [] })); setPelanggan(""); setDiterima(""); setBagi((b) => ({ ...b, value: "" }));
       setTanggal(jakartaToday());
@@ -100,21 +104,38 @@ export function KasirGgs({ studio, diskon }: { studio: Studio; diskon: GgsDiscou
     onSuccess: () => void qc.invalidateQueries({ queryKey: ["ggs-sales"] }),
   });
   const kurang = bayar === "tunai" && uang < total;
+  const jumlahItem = baris.reduce((n, b) => n + b.qty, 0);
+  const cepat = [...new Set([total, Math.ceil(total / 50000) * 50000, Math.ceil(total / 100000) * 100000])].filter((v) => v > 0).slice(0, 3);
 
   return (
-    <section>
-      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 lg:grid-cols-[minmax(0,1fr)_clamp(300px,30vw,440px)]">
+    <section className="pb-24 lg:pb-0">
+      <div className="mb-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
+        {[[Receipt, "Transaksi hari ini", String(ringkas.jumlah)], [Wallet, "Omzet hari ini", rupiah(ringkas.total)], [Banknote, "Tunai", rupiah(ringkas.perBayar.tunai)], [Sparkles, "Non tunai", rupiah(ringkas.perBayar.qris + ringkas.perBayar.transfer)]].map(([Icon, l, v], n) => {
+          const I = Icon as typeof Receipt;
+          return (
+            <div key={l as string} className={`flex items-center gap-3 rounded-2xl p-3 shadow-sm sm:p-4 ${n === 0 ? "bg-(--ggs-aksen) text-white" : "bg-white"}`}>
+              <span className={`grid size-10 shrink-0 place-items-center rounded-xl ${n === 0 ? "bg-white/15" : "bg-(--ggs-aksen-lembut) text-(--ggs-aksen)"}`}><I className="size-5" /></span>
+              <div className="min-w-0"><p className="truncate text-[11px] opacity-75">{l as string}</p><p className="truncate text-base font-bold tabular-nums sm:text-lg">{v as string}</p></div>
+            </div>
+          );
+        })}
+      </div>
+      <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 lg:grid-cols-[minmax(0,1fr)_clamp(320px,32vw,460px)]">
         <div className={`${kartu} min-w-0`}>
-          <div className="relative">
-            <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-[#8a7b6c]" aria-hidden="true" />
-            <Input value={cari} onChange={(e) => setCari(e.target.value)} placeholder="Cari layanan…" aria-label="Cari layanan" className="h-11 pl-9" />
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className="mr-auto flex items-center gap-2 text-base font-semibold"><ShoppingBag className="size-4 text-(--ggs-aksen)" />Pilih layanan</h2>
+            <span className="rounded-full bg-(--ggs-aksen-lembut) px-2.5 py-1 text-xs font-semibold text-(--ggs-aksen)">{tampil.length} layanan</span>
           </div>
-          <div className="mt-3 flex gap-1.5 overflow-x-auto pb-1">
+          <div className="relative mt-3">
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 opacity-50" aria-hidden="true" />
+            <Input value={cari} onChange={(e) => setCari(e.target.value)} placeholder="Cari layanan…" aria-label="Cari layanan" className="h-12 rounded-xl bg-black/[.02] pl-10 text-base focus-visible:ring-(--ggs-aksen)" />
+          </div>
+          <div className="mt-3 flex gap-1.5 overflow-x-auto pb-1 [scrollbar-width:none]">
             {["", ...daftarKategori].map((k) => {
               const on = kategori[studio] === k;
               return (
                 <button key={k || "semua"} type="button" aria-pressed={on} onClick={() => setKategori({ ...kategori, [studio]: k })}
-                  className={`shrink-0 rounded-full border px-3 py-1.5 text-xs font-semibold ${on ? "border-(--ggs-aksen) bg-(--ggs-aksen) text-white" : "border-[#d8c9b8] text-[#6b5a4a]"}`}>
+                  className={`shrink-0 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-all ${on ? "border-(--ggs-aksen) bg-(--ggs-aksen) text-white shadow-sm" : "border-black/10 opacity-75 hover:opacity-100"}`}>
                   {k || "Semua"}
                 </button>
               );
@@ -124,54 +145,64 @@ export function KasirGgs({ studio, diskon }: { studio: Studio; diskon: GgsDiscou
             <div className="mt-4" data-testid="kasir-diskon">
               <div className="flex flex-wrap items-baseline justify-between gap-1">
                 <h2 className="text-sm font-semibold">Diskon aktif</h2>
-                <p className="text-xs text-[#8a7b6c]">Klik untuk memakai di pesanan</p>
+                <p className="text-xs opacity-60">Klik untuk memakai di pesanan</p>
               </div>
               <div className="mt-2 flex gap-2 overflow-x-auto pb-2">
                 {diskonAktif.map((d) => (
                   <button key={d.id} type="button" onClick={() => tambahDiskon(d)} data-testid={`kasir-diskon-${d.id}`}
                     aria-pressed={baris.some((b) => b.discountId === d.id)}
-                    className="min-w-56 shrink-0 rounded-xl border border-(--ggs-aksen) bg-(--ggs-aksen-lembut) p-3 text-left">
+                    className="min-w-56 shrink-0 rounded-xl border border-dashed border-(--ggs-aksen) bg-(--ggs-aksen-lembut) p-3 text-left transition-transform hover:-translate-y-0.5 aria-pressed:border-solid aria-pressed:ring-2 aria-pressed:ring-(--ggs-aksen)">
                     <span className="block text-xs font-bold text-(--ggs-aksen)">{d.label}</span>
                     <span className="mt-0.5 block text-sm font-semibold">{d.title}</span>
                     <span className="mt-1 flex items-baseline gap-2">
                       <span className="font-bold text-(--ggs-aksen)">{discountOfferPrice(d)}</span>
                       {d.normalPrice && <span className="text-xs line-through opacity-60">{discountPrice(d.normalPrice)}</span>}
                     </span>
-                    <span className="mt-1 block text-xs text-[#6b5a4a]">Dipakai {penjualan.filter((s) => s.discountId === d.id).length}× hari ini</span>
+                    <span className="mt-1 block text-xs opacity-70">Dipakai {penjualan.filter((s) => s.discountId === d.id).length}× hari ini</span>
                   </button>
                 ))}
               </div>
             </div>
           )}
-          <div className="mt-3 grid max-h-[480px] grid-cols-[repeat(auto-fill,minmax(min(100%,230px),1fr))] gap-2 overflow-y-auto pr-1 lg:max-h-[max(480px,calc(100dvh-21rem))]" data-testid="kasir-layanan">
-            {tampil.map((s) => (
-              <button key={s.key} type="button" onClick={() => tambah(s)} data-testid={`kasir-layanan-${s.key}`}
-                className="flex items-center gap-3 rounded-lg border border-[#eadfce] px-3 py-2.5 text-left transition-colors hover:border-(--ggs-aksen) hover:bg-(--ggs-aksen-lembut)">
-                <span className="min-w-0 flex-1"><span className="block truncate text-sm font-semibold">{s.name}</span><span className="block truncate text-xs text-[#8a7b6c]">{s.category}</span></span>
-                <span className="shrink-0 text-sm font-semibold text-(--ggs-aksen)">{rupiah(s.price)}</span>
-              </button>
-            ))}
-            {!tampil.length && <p className="text-sm text-[#8a7b6c]">Layanan tidak ditemukan.</p>}
+          <div className="mt-3 grid max-h-[520px] grid-cols-[repeat(auto-fill,minmax(min(100%,200px),1fr))] gap-2 overflow-y-auto pr-1 lg:max-h-[max(480px,calc(100dvh-22rem))]" data-testid="kasir-layanan">
+            {tampil.map((s) => {
+              const qty = baris.find((b) => b.key === s.key)?.qty ?? 0;
+              return (
+                <button key={s.key} type="button" onClick={() => tambah(s)} data-testid={`kasir-layanan-${s.key}`}
+                  className={`group relative flex flex-col justify-between gap-2 rounded-xl border p-3 text-left transition-all duration-150 hover:-translate-y-0.5 hover:border-(--ggs-aksen) hover:shadow-md active:scale-[.98] ${qty ? "border-(--ggs-aksen) bg-(--ggs-aksen-lembut)" : "border-black/10 bg-white"}`}>
+                  {qty > 0 && <span className="absolute -right-1.5 -top-1.5 grid size-6 place-items-center rounded-full bg-(--ggs-aksen) text-xs font-bold text-white shadow">{qty}</span>}
+                  <span className="min-w-0"><span className="line-clamp-2 text-sm font-semibold leading-snug">{s.name}</span><span className="mt-0.5 block truncate text-[11px] opacity-60">{s.category}</span></span>
+                  <span className="flex items-center justify-between"><span className="text-sm font-bold tabular-nums text-(--ggs-aksen)">{rupiah(s.price)}</span><Plus className="size-4 opacity-40 transition-opacity group-hover:opacity-100" /></span>
+                </button>
+              );
+            })}
+            {!tampil.length && <p className="text-sm opacity-60">Layanan tidak ditemukan.</p>}
           </div>
         </div>
 
-        <div className={`${kartu} min-w-0 lg:sticky lg:top-20`} data-testid="kasir-pesanan">
-          <h2 className="text-lg font-semibold">Pesanan</h2>
-          {!baris.length && <p className="mt-2 text-sm text-[#8a7b6c]">Tekan layanan di daftar untuk menambahkannya.</p>}
-          <ul className="mt-3 space-y-3">
+        <div id="kasir-pesanan" className={`${kartu} min-w-0 scroll-mt-20 lg:sticky lg:top-20`} data-testid="kasir-pesanan">
+          <div className="-mx-4 -mt-4 mb-3 flex items-center justify-between rounded-t-2xl bg-(--ggs-aksen) px-4 py-3 text-white sm:-mx-5 sm:-mt-5 sm:px-5">
+            <h2 className="text-lg font-semibold">Pesanan</h2>
+            <span className="rounded-full bg-white/20 px-2.5 py-0.5 text-xs font-semibold">{jumlahItem} item</span>
+          </div>
+          {!baris.length && <div className="grid place-items-center gap-2 rounded-xl border border-dashed border-black/15 py-8 text-center text-sm opacity-60"><ShoppingBag className="size-6" />Tekan layanan di daftar untuk menambahkannya.</div>}
+          <ul className="space-y-2">
             {baris.map((b) => (
-              <li key={b.key} className="border-b border-[#f1e6d8] pb-3">
-                <p className="text-sm font-semibold">{b.name} {b.discountId && <span className="ml-1 rounded-full bg-(--ggs-aksen-lembut) px-2 py-0.5 text-xs text-(--ggs-aksen)">Diskon</span>}</p>
-                <div className="mt-1.5 flex items-center gap-2">
+              <li key={b.key} className="rounded-xl bg-black/[.025] p-3 animate-in fade-in slide-in-from-right-2">
+                <div className="flex items-start justify-between gap-2">
+                  <p className="text-sm font-semibold">{b.name} {b.discountId && <span className="ml-1 rounded-full bg-(--ggs-aksen-lembut) px-2 py-0.5 text-xs text-(--ggs-aksen)">Diskon</span>}</p>
+                  <p className="shrink-0 text-sm font-bold tabular-nums">{rupiah(b.price * b.qty)}</p>
+                </div>
+                <div className="mt-2 flex items-center gap-2">
                   <Input type="number" min={b.discountMin ?? 0} value={b.price || ""} aria-label={`Harga ${b.name}`}
                     disabled={!!b.discountId && b.discountMin === undefined}
-                    onChange={(e) => ubahBaris((cur) => cur.map((x) => (x.key === b.key ? { ...x, price: Math.max(x.discountMin ?? 0, angka(e.target.value)) } : x)))} className="h-9 min-w-0 flex-1" />
-                  {!b.discountId && <button type="button" aria-label={`Kurangi ${b.name}`} className="grid size-8 shrink-0 place-items-center rounded-full border border-[#d8c9b8]"
+                    onChange={(e) => ubahBaris((cur) => cur.map((x) => (x.key === b.key ? { ...x, price: Math.max(x.discountMin ?? 0, angka(e.target.value)) } : x)))} className="h-9 min-w-0 flex-1 bg-white" />
+                  {!b.discountId && <button type="button" aria-label={`Kurangi ${b.name}`} className="grid size-9 shrink-0 place-items-center rounded-full border border-black/10 bg-white hover:border-(--ggs-aksen)"
                     onClick={() => ubahBaris((cur) => cur.flatMap((x) => (x.key !== b.key ? [x] : x.qty > 1 ? [{ ...x, qty: x.qty - 1 }] : [])))}><Minus className="size-3.5" /></button>}
-                  <span className="w-5 text-center text-sm font-semibold">{b.qty}</span>
-                  {!b.discountId && <button type="button" aria-label={`Tambah ${b.name}`} className="grid size-8 shrink-0 place-items-center rounded-full border border-[#d8c9b8]"
+                  <span className="w-5 text-center text-sm font-semibold tabular-nums">{b.qty}</span>
+                  {!b.discountId && <button type="button" aria-label={`Tambah ${b.name}`} className="grid size-9 shrink-0 place-items-center rounded-full border border-black/10 bg-white hover:border-(--ggs-aksen)"
                     onClick={() => ubahBaris((cur) => cur.map((x) => (x.key === b.key ? { ...x, qty: Math.min(99, x.qty + 1) } : x)))}><Plus className="size-3.5" /></button>}
-                  <button type="button" aria-label={`Hapus ${b.name}`} className="grid size-8 shrink-0 place-items-center text-red-700"
+                  <button type="button" aria-label={`Hapus ${b.name}`} className="grid size-9 shrink-0 place-items-center rounded-full text-destructive hover:bg-destructive/10"
                     onClick={() => ubahBaris((cur) => cur.filter((x) => x.key !== b.key))}><Trash2 className="size-4" /></button>
                 </div>
               </li>
@@ -183,101 +214,114 @@ export function KasirGgs({ studio, diskon }: { studio: Studio; diskon: GgsDiscou
             <Button type="button" variant="outline" size="sm" className="h-9" disabled={!lain.name.trim() || angka(lain.price) <= 0}
               onClick={() => { tambah({ key: `x${lain.name.trim().toLowerCase()}`, name: lain.name.trim(), price: angka(lain.price) }); setLain({ name: "", price: "" }); }}><Plus />Tambah</Button>
           </div>
-          <div className="mt-4 grid gap-3">
-            <label className="text-sm">Nama pelanggan (opsional)<Input value={pelanggan} maxLength={80} onChange={(e) => setPelanggan(e.target.value)} className="mt-1 h-9" /></label>
-            <label className="text-sm">Dikerjakan oleh
-              <select value={staf[studio]} onChange={(e) => setStaf({ ...staf, [studio]: e.target.value })} className="mt-1 h-9 w-full rounded-md border px-2">
+          <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
+            <label className="text-sm font-medium">Nama pelanggan <span className="font-normal opacity-60">(opsional)</span><Input value={pelanggan} maxLength={80} onChange={(e) => setPelanggan(e.target.value)} className="mt-1 h-10" /></label>
+            <label className="text-sm font-medium">Dikerjakan oleh
+              <select value={staf[studio]} onChange={(e) => setStaf({ ...staf, [studio]: e.target.value })} className="mt-1 h-10 w-full rounded-md border border-input bg-white px-2 font-normal">
                 <option value="">Pilih karyawan</option>
                 {anggota.map((m) => <option key={m.id} value={m.id}>{m.name ?? m.role}</option>)}
               </select>
             </label>
-            <div data-testid="kasir-bagi-hasil">
-              <p className="text-sm">Bagi hasil karyawan <span className="text-xs text-[#8a7b6c]">(opsional, tidak masuk tagihan)</span></p>
-              <div className="mt-1 flex gap-2">
-                <div className="grid shrink-0 grid-cols-2 overflow-hidden rounded-lg border border-[#d8c9b8]" role="group" aria-label="Jenis bagi hasil">
-                  {([["persen", "%"], ["rupiah", "Rp"]] as const).map(([id, label]) => (
-                    <button key={id} type="button" aria-pressed={bagi.type === id} aria-label={id === "persen" ? "Persen" : "Rupiah"} onClick={() => { setBagi({ type: id, value: "" }); setPesan(""); }}
-                      className={`h-9 w-11 text-sm font-semibold ${bagi.type === id ? "bg-(--ggs-aksen) text-white" : "text-[#6b5a4a]"}`}>{label}</button>
-                  ))}
-                </div>
-                <Input type="number" min={0} max={bagi.type === "persen" ? 100 : undefined} value={bagi.value} disabled={!staf[studio]}
-                  onChange={(e) => { setBagi({ ...bagi, value: e.target.value }); setPesan(""); }}
-                  aria-label="Nilai bagi hasil karyawan" placeholder={bagi.type === "persen" ? "mis. 40" : "mis. 25000"} className="h-9 min-w-0 flex-1" />
+          </div>
+          <div className="mt-3" data-testid="kasir-bagi-hasil">
+            <p className="text-sm font-medium">Bagi hasil karyawan <span className="text-xs font-normal opacity-60">(opsional, tidak masuk tagihan)</span></p>
+            <div className="mt-1 flex gap-2">
+              <div className="grid shrink-0 grid-cols-2 overflow-hidden rounded-lg border border-black/10" role="group" aria-label="Jenis bagi hasil">
+                {([["persen", "%"], ["rupiah", "Rp"]] as const).map(([id, label]) => (
+                  <button key={id} type="button" aria-pressed={bagi.type === id} aria-label={id === "persen" ? "Persen" : "Rupiah"} onClick={() => { setBagi({ type: id, value: "" }); setPesan(""); }}
+                    className={`h-10 w-11 text-sm font-semibold ${bagi.type === id ? "bg-(--ggs-aksen) text-white" : "opacity-70"}`}>{label}</button>
+                ))}
               </div>
-              {!staf[studio] && <p className="mt-1 text-xs text-[#8a7b6c]">Pilih karyawan dulu untuk mengisi bagi hasil.</p>}
+              <Input type="number" min={0} max={bagi.type === "persen" ? 100 : undefined} value={bagi.value} disabled={!staf[studio]}
+                onChange={(e) => { setBagi({ ...bagi, value: e.target.value }); setPesan(""); }}
+                aria-label="Nilai bagi hasil karyawan" placeholder={bagi.type === "persen" ? "mis. 40" : "mis. 25000"} className="h-10 min-w-0 flex-1" />
             </div>
-            <div>
-              <p className="text-sm">Cara bayar</p>
-              <div className="mt-1 grid grid-cols-3 gap-1.5">
-                {BAYAR.map((b) => (
-                  <button key={b.id} type="button" aria-pressed={bayar === b.id} onClick={() => { setBayar(b.id); setPesan(""); }}
-                    className={`rounded-lg border py-2 text-sm font-semibold ${bayar === b.id ? "border-[#2f7a4d] bg-[#2f7a4d] text-white" : "border-[#d8c9b8] text-[#6b5a4a]"}`}>{b.label}</button>
+            {!staf[studio] && <p className="mt-1 text-xs opacity-60">Pilih karyawan dulu untuk mengisi bagi hasil.</p>}
+          </div>
+          <div className="mt-3">
+            <p className="text-sm font-medium">Cara bayar</p>
+            <div className="mt-1 grid grid-cols-3 gap-1.5">
+              {BAYAR.map((b) => (
+                <button key={b.id} type="button" aria-pressed={bayar === b.id} onClick={() => { setBayar(b.id); setPesan(""); }}
+                  className={`rounded-lg border py-2.5 text-sm font-semibold transition-all ${bayar === b.id ? "border-(--ggs-aksen) bg-(--ggs-aksen) text-white shadow-sm" : "border-black/10 opacity-75 hover:opacity-100"}`}>{b.label}</button>
+              ))}
+            </div>
+          </div>
+          {bayar === "tunai" && (
+            <div className="mt-3">
+              <label className="block text-sm font-medium">Uang diterima<Input type="number" min={0} value={diterima} onChange={(e) => { setDiterima(e.target.value); setPesan(""); }} className="mt-1 h-10 text-base tabular-nums" /></label>
+              <div className="mt-1.5 flex flex-wrap gap-1.5">
+                {cepat.map((v, n) => (
+                  <Button key={v} type="button" variant="outline" size="sm" className="h-8 rounded-full" disabled={!total} onClick={() => { setDiterima(String(v)); setPesan(""); }}>{n === 0 ? "Uang pas" : rupiah(v)}</Button>
                 ))}
               </div>
             </div>
-            {bayar === "tunai" && (
-              <div className="flex items-end gap-2">
-                <label className="min-w-0 flex-1 text-sm">Uang diterima<Input type="number" min={0} value={diterima} onChange={(e) => { setDiterima(e.target.value); setPesan(""); }} className="mt-1 h-9" /></label>
-                <Button type="button" variant="outline" size="sm" className="h-9" disabled={!total} onClick={() => setDiterima(String(total))}>Uang pas</Button>
-              </div>
-            )}
-          </div>
-          <div className="mt-4 rounded-xl border border-[#eadfce] bg-[#fbf7f0] p-3" data-testid="kasir-kalkulator">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-[#8a7b6c]">Tagihan pelanggan</p>
+          )}
+          <div className="mt-4 rounded-xl bg-(--ggs-aksen-lembut) p-4" data-testid="kasir-kalkulator">
+            <p className="text-[11px] font-bold uppercase tracking-wider opacity-60">Tagihan pelanggan</p>
             <dl className="mt-1.5 space-y-1">
-              <div className="flex items-baseline justify-between gap-3 text-sm"><dt>{baris.reduce((n, b) => n + b.qty, 0)} item</dt><dd className="font-semibold">{rupiah(total)}</dd></div>
-              <div className="flex items-baseline justify-between gap-3 border-t border-[#eadfce] pt-1.5"><dt className="text-sm font-semibold">Total dibayar pelanggan</dt><dd className="text-2xl font-bold text-(--ggs-aksen)" data-testid="kasir-total">{rupiah(total)}</dd></div>
+              <div className="flex items-baseline justify-between gap-3 text-sm"><dt>{jumlahItem} item</dt><dd className="font-semibold tabular-nums">{rupiah(total)}</dd></div>
+              <div className="flex items-baseline justify-between gap-3 border-t border-black/10 pt-1.5"><dt className="text-sm font-semibold">Total dibayar pelanggan</dt><dd className="text-3xl font-bold tabular-nums text-(--ggs-aksen)" data-testid="kasir-total">{rupiah(total)}</dd></div>
               {bayar === "tunai" && <>
-                <div className="flex items-baseline justify-between gap-3 text-sm"><dt>Uang diterima</dt><dd className="font-semibold">{rupiah(uang)}</dd></div>
-                <div className="flex items-baseline justify-between gap-3 text-sm"><dt>Kembalian</dt><dd className="font-semibold" data-testid="kasir-kembalian">{rupiah(kembalian(total, uang))}</dd></div>
+                <div className="flex items-baseline justify-between gap-3 text-sm"><dt>Uang diterima</dt><dd className="font-semibold tabular-nums">{rupiah(uang)}</dd></div>
+                <div className="flex items-baseline justify-between gap-3 text-sm"><dt>Kembalian</dt><dd className="text-lg font-bold tabular-nums" data-testid="kasir-kembalian">{rupiah(kembalian(total, uang))}</dd></div>
               </>}
             </dl>
           </div>
           {bagian > 0 && (
-            <div className="mt-2 rounded-xl border border-dashed border-[#c9b79f] p-3" data-testid="kasir-pembagian">
-              <p className="text-[11px] font-bold uppercase tracking-wider text-[#8a7b6c]">Pembagian hasil · di luar tagihan</p>
+            <div className="mt-2 rounded-xl border border-dashed border-black/20 p-3" data-testid="kasir-pembagian">
+              <p className="text-[11px] font-bold uppercase tracking-wider opacity-60">Pembagian hasil · di luar tagihan</p>
               <dl className="mt-1.5 space-y-1 text-sm">
                 <div className="flex items-baseline justify-between gap-3"><dt className="min-w-0 truncate">{namaStaf(staf[studio])}{share?.type === "persen" ? ` (${share.value}%)` : ""}</dt><dd className="font-semibold" data-testid="kasir-bagian-karyawan">{rupiah(bagian)}</dd></div>
                 <div className="flex items-baseline justify-between gap-3"><dt>Untuk studio</dt><dd className="font-semibold" data-testid="kasir-bagian-studio">{rupiah(total - bagian)}</dd></div>
               </dl>
-              <p className="mt-1.5 text-xs text-[#8a7b6c]">Pelanggan tetap membayar {rupiah(total)}. Bagian karyawan tercatat di menu Bagi hasil karyawan.</p>
+              <p className="mt-1.5 text-xs opacity-60">Pelanggan tetap membayar {rupiah(total)}. Bagian karyawan tercatat di menu Bagi hasil karyawan.</p>
             </div>
           )}
-          <Button type="button" className="mt-3 h-11 w-full bg-(--ggs-aksen) text-white hover:bg-(--ggs-aksen-tua)" disabled={!baris.length || !total || kurang || simpan.isPending} onClick={() => simpan.mutate()}>
-            {simpan.isPending ? "Menyimpan…" : "Simpan transaksi"}
+          <Button type="button" className="mt-3 h-12 w-full rounded-xl bg-(--ggs-aksen) text-base text-white shadow-lg hover:bg-(--ggs-aksen-tua)" disabled={!baris.length || !total || kurang || simpan.isPending} onClick={() => simpan.mutate()}>
+            {simpan.isPending ? "Menyimpan…" : <><CheckCircle2 />Simpan transaksi</>}
           </Button>
-          {kurang && !!baris.length && <p className="mt-2 text-xs text-[#8a7b6c]">Isi uang diterima minimal sebesar total.</p>}
-          {pesan && <p role="status" className="mt-2 text-sm font-medium">{pesan}</p>}
+          {kurang && !!baris.length && <p className="mt-2 text-xs opacity-60">Isi uang diterima minimal sebesar total.</p>}
+          {pesan && <div role="status" className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-lg bg-black/[.03] p-2.5 text-sm font-medium"><span>{pesan}</span>{struk && <Button type="button" size="sm" variant="outline" onClick={() => setStruk({ ...struk })}><Printer />Struk</Button>}</div>}
         </div>
       </div>
 
-      <div className="mt-6">
+      <div className={`${kartu} mt-6`}>
         <div className="flex flex-wrap items-end justify-between gap-3">
           <h2 className="text-lg font-semibold">Transaksi</h2>
           <label className="text-sm">Tanggal<Input type="date" value={tanggal} onChange={(e) => e.target.value && setTanggal(e.target.value)} className="mt-1 h-9 w-44 bg-white" /></label>
         </div>
         <dl className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-5" data-testid="kasir-ringkasan">
           {[["Transaksi", String(ringkas.jumlah)], ["Total", rupiah(ringkas.total)], ["Tunai", rupiah(ringkas.perBayar.tunai)], ["QRIS", rupiah(ringkas.perBayar.qris)], ["Transfer", rupiah(ringkas.perBayar.transfer)]].map(([label, value]) => (
-            <div key={label} className="rounded-xl bg-white px-4 py-3"><dt className="text-xs text-[#8a7b6c]">{label}</dt><dd className="mt-0.5 truncate text-base font-bold">{value}</dd></div>
+            <div key={label} className="rounded-xl bg-(--ggs-aksen-lembut) px-4 py-3"><dt className="text-xs opacity-60">{label}</dt><dd className="mt-0.5 truncate text-base font-bold tabular-nums">{value}</dd></div>
           ))}
         </dl>
-        <ul className="mt-3 space-y-2" data-testid="kasir-riwayat">
-          {q.isLoading ? <li className="text-sm">Memuat…</li> : q.isError ? <li role="alert" className="text-sm">Transaksi belum bisa dimuat.</li> : !penjualan.length ? <li className="text-sm text-[#8a7b6c]">Belum ada transaksi di tanggal ini.</li> : penjualan.map((s) => (
-            <li key={s.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-xl bg-white px-4 py-3">
+        <ul className="mt-3 divide-y divide-black/5" data-testid="kasir-riwayat">
+          {q.isLoading ? <li className="py-3 text-sm">Memuat…</li> : q.isError ? <li role="alert" className="py-3 text-sm">Transaksi belum bisa dimuat.</li> : !penjualan.length ? <li className="py-3 text-sm opacity-60">Belum ada transaksi di tanggal ini.</li> : penjualan.map((s) => (
+            <li key={s.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 py-3">
               <div className="min-w-0">
                 <p className="truncate text-sm font-semibold">{jam(s.createdAt)} · {s.customer || "Pelanggan"}{namaStaf(s.staffId) ? ` · ${namaStaf(s.staffId)}` : ""}</p>
-                <p className="truncate text-xs text-[#6b5a4a]">{s.items.map((i) => `${i.name}${i.qty > 1 ? ` ×${i.qty}` : ""}`).join(", ")}</p>
+                <p className="truncate text-xs opacity-70">{s.items.map((i) => `${i.name}${i.qty > 1 ? ` ×${i.qty}` : ""}`).join(", ")}</p>
               </div>
-              <div className="flex shrink-0 items-center gap-3">
-                <div className="text-right"><p className="text-sm font-bold">{rupiah(s.total)}</p><p className="text-xs uppercase text-[#8a7b6c]">{s.payment}{s.discountId ? " · Diskon" : ""}</p>{!!s.share?.amount && <p className="text-xs text-[#8a7b6c]">Bagi hasil {rupiah(s.share.amount)}</p>}</div>
+              <div className="flex shrink-0 items-center gap-1 sm:gap-3">
+                <div className="text-right"><p className="text-sm font-bold tabular-nums">{rupiah(s.total)}</p><p className="text-xs uppercase opacity-60">{s.payment}{s.discountId ? " · Diskon" : ""}</p>{!!s.share?.amount && <p className="text-xs opacity-60">Bagi hasil {rupiah(s.share.amount)}</p>}</div>
+                <button type="button" aria-label={`Struk transaksi ${jam(s.createdAt)}`} onClick={() => setStruk(buatStruk(s, namaStaf(s.staffId)))} className="grid size-9 place-items-center rounded-full hover:bg-(--ggs-aksen-lembut)"><Printer className="size-4" /></button>
                 <KonfirmasiHapus judul="Batalkan transaksi ini?" keterangan={`${jam(s.createdAt)} · ${s.customer || "Pelanggan"} · ${rupiah(s.total)}. Transaksi dihapus dan tidak bisa dikembalikan.`} tombol="Ya, batalkan" onHapus={() => hapus.mutate(s.id)}>
-                  <button type="button" aria-label={`Batalkan transaksi ${jam(s.createdAt)}`} disabled={hapus.isPending} className="grid size-8 place-items-center text-red-700"><Trash2 className="size-4" /></button>
+                  <button type="button" aria-label={`Batalkan transaksi ${jam(s.createdAt)}`} disabled={hapus.isPending} className="grid size-9 place-items-center rounded-full text-destructive hover:bg-destructive/10"><Trash2 className="size-4" /></button>
                 </KonfirmasiHapus>
               </div>
             </li>
           ))}
         </ul>
       </div>
+
+      {!!baris.length && (
+        <a href="#kasir-pesanan" className="fixed inset-x-3 bottom-3 z-30 flex items-center justify-between rounded-2xl bg-(--ggs-aksen) px-4 py-3 text-white shadow-2xl lg:hidden">
+          <span className="text-sm"><span className="font-semibold">{jumlahItem} item</span> · Lihat pesanan</span>
+          <span className="text-lg font-bold tabular-nums">{rupiah(total)}</span>
+        </a>
+      )}
+      <StrukDialog struk={struk} onClose={() => setStruk(null)} />
     </section>
   );
 }

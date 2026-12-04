@@ -75,9 +75,9 @@ function MasukGgs() {
 }
 
 // One colour per studio so the admin always sees which side is open: Cowok black, Cewek pink.
-const STUDIO: { id: Studio; label: string; nama: string; aksen: string; aksenTua: string; lembut: string }[] = [
-  { id: "pria", label: "Cowok", nama: "GGS Barber", aksen: "#111111", aksenTua: "#333333", lembut: "#ececec" },
-  { id: "wanita", label: "Cewek", nama: "GGS Beauty", aksen: "#d81b72", aksenTua: "#b0145c", lembut: "#fde4ef" },
+const STUDIO: { id: Studio; label: string; nama: string; aksen: string; aksenTua: string; lembut: string; latar: string; sisi: string; sorot: string; sorotTeks: string }[] = [
+  { id: "pria", label: "Cowok", nama: "GGS Barber", aksen: "#111111", aksenTua: "#333333", lembut: "#ececec", latar: "#f3f3f1", sisi: "#0b0b0b", sorot: "#ffffff", sorotTeks: "#111111" },
+  { id: "wanita", label: "Cewek", nama: "GGS Beauty", aksen: "#d81b72", aksenTua: "#b0145c", lembut: "#fde4ef", latar: "#fff4f8", sisi: "#8e0f4b", sorot: "#ffd1e5", sorotTeks: "#7a0c40" },
 ];
 
 const MENU = [
@@ -110,10 +110,11 @@ function EditorGgs() {
   const aktif = MENU.find((m) => m.id === tab) ?? MENU[0];
   const item = "flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-[13px] font-medium transition-colors";
   return (
-    <div className="flex min-h-dvh bg-[#f5f1e9] text-[#2b2118]">
+    <div className="flex min-h-dvh bg-(--ggs-latar) text-[#1f1a17] transition-colors duration-300" data-studio={studio}
+      style={{ "--ggs-aksen": warna.aksen, "--ggs-aksen-tua": warna.aksenTua, "--ggs-aksen-lembut": warna.lembut, "--ggs-latar": warna.latar, "--ggs-sisi": warna.sisi, "--ggs-sorot": warna.sorot, "--ggs-sorot-teks": warna.sorotTeks } as CSSProperties}>
       {open && <button type="button" onClick={() => setOpen(false)} aria-label="Tutup menu" className="fixed inset-0 z-40 bg-[#201811]/45 lg:hidden" />}
       <aside data-testid="ggs-admin-sidebar"
-        className={`fixed inset-y-0 left-0 z-40 flex w-[264px] flex-col bg-[#2b2118] transition-transform duration-200 ${sembunyi ? "lg:hidden" : "lg:sticky lg:top-0 lg:z-10 lg:h-dvh lg:shrink-0 lg:translate-x-0"} ${open ? "translate-x-0" : "-translate-x-full"}`}>
+        className={`fixed inset-y-0 left-0 z-40 flex w-[264px] flex-col bg-(--ggs-sisi) transition-[transform,background-color] duration-200 ${sembunyi ? "lg:hidden" : "lg:sticky lg:top-0 lg:z-10 lg:h-dvh lg:shrink-0 lg:translate-x-0"} ${open ? "translate-x-0" : "-translate-x-full"}`}>
         <div className="relative flex items-center gap-3 border-b border-white/10 px-5 py-5">
           <button type="button" onClick={() => setOpen(false)} aria-label="Tutup menu" className="absolute right-3 top-1/2 grid size-9 -translate-y-1/2 place-items-center rounded-lg text-[#d7cbbc] hover:bg-white/10 lg:hidden"><X size={18} /></button>
           <img src="/ggs-hair-studio/ggs-logo-192.png" alt="" width={40} height={40} className="size-10 rounded-full bg-[#f2e5d2] object-contain" />
@@ -131,9 +132,9 @@ function EditorGgs() {
                 const on = tab === id;
                 return (
                   <button key={id} type="button" aria-current={on ? "page" : undefined} onClick={() => { setTab(id); setOpen(false); }}
-                    className={`${item} ${on ? "bg-[#d9bd91] text-[#3b2b1d] shadow-sm" : "text-[#d7cbbc] hover:bg-white/10 hover:text-white"}`}>
+                    className={`${item} ${on ? "bg-(--ggs-sorot) text-(--ggs-sorot-teks) shadow-sm" : "text-[#d7cbbc] hover:bg-white/10 hover:text-white"}`}>
                     <Icon size={16} strokeWidth={on ? 2.4 : 1.8} /><span className="flex-1">{label}</span>
-                    {on && <span className="size-1.5 rounded-full bg-[#775133]" />}
+                    {on && <span className="size-1.5 rounded-full bg-(--ggs-aksen)" />}
                   </button>
                 );
               })}
@@ -149,17 +150,16 @@ function EditorGgs() {
         </nav>
         <div className="border-t border-white/10 p-3">
           <div className="mb-2 flex items-center gap-3 rounded-lg bg-white/5 px-3 py-2.5">
-            <div className="grid size-8 place-items-center rounded-full bg-[#8a5a2b] text-[11px] font-bold text-white">A</div>
+            <div className="grid size-8 place-items-center rounded-full bg-(--ggs-aksen) text-[11px] font-bold text-white">A</div>
             <div className="min-w-0 flex-1"><p className="truncate text-xs font-semibold text-white">Admin GGS</p><p className="text-[10px] text-[#b5a48e]">Sesi aktif 12 jam</p></div>
             <span className="size-2 rounded-full bg-[#8cc6a2]" />
           </div>
           <button type="button" onClick={logout} className={`${item} text-[#d6c6b4] hover:bg-[#533b31] hover:text-white`}><LogOut size={16} /> Keluar</button>
         </div>
       </aside>
-      <main className="min-w-0 flex-1" data-studio={studio}
-        style={{ "--ggs-aksen": warna.aksen, "--ggs-aksen-tua": warna.aksenTua, "--ggs-aksen-lembut": warna.lembut } as CSSProperties}>
+      <main className="min-w-0 flex-1">
         <div className={`h-1.5 ${tab === "dashboard" || tab === "transaksi" ? "bg-linear-to-r from-[#111111] to-[#d81b72]" : "bg-(--ggs-aksen)"}`} aria-hidden="true" />
-        <div className="sticky top-0 z-20 flex h-16 items-center gap-2 border-b border-[#e4d9c9] bg-[#f5f1e9]/95 px-4 text-xs lg:px-8">
+        <div className="sticky top-0 z-20 flex h-16 items-center gap-2 border-b border-black/5 bg-(--ggs-latar)/90 px-4 backdrop-blur text-xs lg:px-8">
           <button type="button" onClick={toggleMenu} aria-label="Buka atau tutup menu" data-testid="ggs-admin-menu-toggle"
             className="mr-2 grid size-10 shrink-0 place-items-center rounded-xl border border-[#dfd4c4] bg-[#f9f5ee] text-[#46362a] shadow-sm">
             <Menu size={18} />
@@ -171,11 +171,11 @@ function EditorGgs() {
           <h1 className="text-2xl font-semibold">{aktif.label}</h1>
           <p className="mt-1 text-sm text-[#6b5a4a]">{aktif.info}</p>
           {tab === "backup" ? <BackupGgs /> : tab === "dashboard" ? <DashboardGgs /> : tab === "transaksi" ? <TransaksiGgs diskon={diskon} /> : <>
-          <div className="my-5 inline-flex gap-1 rounded-full bg-white p-1" role="tablist" aria-label="Studio">
+          <div className="my-5 inline-flex gap-1 rounded-full bg-white p-1 shadow-sm" role="tablist" aria-label="Studio">
             {STUDIO.map((t) => (
               <button key={t.id} type="button" role="tab" aria-selected={studio === t.id} onClick={() => setStudio(t.id)} data-testid={`ggs-admin-studio-${t.id}`}
                 style={studio === t.id ? { backgroundColor: t.aksen, color: "#fff" } : { color: t.aksen }}
-                className="inline-flex items-center gap-2 rounded-full px-5 py-2 text-sm font-semibold">
+                className="inline-flex items-center gap-2 rounded-full px-5 py-2 text-sm font-semibold transition-colors">
                 <span className="size-2.5 rounded-full" style={{ backgroundColor: studio === t.id ? "#fff" : t.aksen }} aria-hidden="true" />
                 <span>{t.label}<span className="hidden font-normal opacity-80 sm:inline"> · {t.nama}</span></span>
               </button>
@@ -185,7 +185,7 @@ function EditorGgs() {
             <div className="mb-4 flex w-fit overflow-hidden rounded-lg border border-[#d8c9b8] bg-white text-sm font-semibold" role="tablist" aria-label="Bagian karyawan">
               {([["status", "Hari ini · penuh / kosong"], ["jadwal", "Jadwal tetap"]] as const).map(([id, l]) => (
                 <button key={id} type="button" role="tab" aria-selected={subKaryawan === id} onClick={() => setSubKaryawan(id)}
-                  className={`px-4 py-2 ${subKaryawan === id ? "bg-[#2b2118] text-white" : "bg-white text-[#6b5a4a] hover:bg-[#f5f1e9]"}`}>{l}</button>
+                  className={`px-4 py-2 ${subKaryawan === id ? "bg-(--ggs-aksen) text-white" : "bg-white text-[#6b5a4a] hover:bg-[#f5f1e9]"}`}>{l}</button>
               ))}
             </div>
             {subKaryawan === "status"
