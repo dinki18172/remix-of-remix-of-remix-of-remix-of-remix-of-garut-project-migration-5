@@ -1,6 +1,9 @@
 // GGS admin CMS, menu "Bagi hasil karyawan": each employee's share from cashier transactions in a period.
 // The share is typed by the admin at the cashier and is never part of the customer's bill.
 import { useState } from "react";
+import { Pencil, RefreshCw, Search } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { Studio } from "@/components/ggs-admin-kasir";
@@ -35,13 +38,13 @@ function BarisBagiHasil({ t }: { t: GgsSale }) {
 
   return (
     <li className="py-2 text-sm" data-testid={`bagi-transaksi-${t.id}`}>
-      <div className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-3">
-        <span className="min-w-0">
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 sm:grid-cols-[minmax(0,1fr)_auto_auto]">
+        <span className="col-span-2 min-w-0 sm:col-span-1">
           <span className="block truncate">{t.items.map((i) => `${i.name}${i.qty > 1 ? ` ×${i.qty}` : ""}`).join(", ")}</span>
           <span className="block truncate text-xs text-[#8a7b6c]">{formatWaktuTransaksi(t.createdAt)} · tagihan {rupiah(t.total)}{t.share?.type === "persen" ? ` · ${t.share.value}%` : ""}</span>
         </span>
         <span className="font-semibold" data-testid="bagi-nilai">{t.share ? rupiah(t.share.amount) : "—"}</span>
-        {!buka && <button type="button" onClick={mulai} className="rounded-full border border-[#d8c9b8] px-3 py-1.5 text-xs font-semibold text-[#6b5a4a]">Ubah</button>}
+        {!buka && <Button type="button" variant="outline" size="sm" onClick={mulai}><Pencil />Ubah</Button>}
       </div>
       {buka && (
         <form className="mt-2 rounded-lg bg-[#faf5ee] p-3" onSubmit={(e) => { e.preventDefault(); if (cek.ok) simpan.mutate(); }}>
@@ -63,9 +66,9 @@ function BarisBagiHasil({ t }: { t: GgsSale }) {
               : <span role="alert" className="text-red-700">{cek.pesan}</span>}
           </p>
           {simpan.isError && <p role="alert" className="mt-1 text-xs text-red-700">{simpan.error instanceof Error ? simpan.error.message : "Bagi hasil gagal disimpan. Coba lagi."}</p>}
-          <div className="mt-2 flex gap-2">
-            <button type="submit" disabled={!cek.ok || simpan.isPending} className="rounded-full bg-(--ggs-aksen) px-4 py-2 text-xs font-semibold text-white disabled:opacity-50">{simpan.isPending ? "Menyimpan…" : "Simpan & hitung ulang"}</button>
-            <button type="button" onClick={() => setBuka(false)} className="rounded-full border border-[#d8c9b8] bg-white px-4 py-2 text-xs font-semibold text-[#6b5a4a]">Batal</button>
+          <div className="mt-2 flex flex-wrap gap-2">
+            <Button type="submit" size="sm" disabled={!cek.ok || simpan.isPending}>{simpan.isPending ? "Menyimpan…" : "Simpan & hitung ulang"}</Button>
+            <Button type="button" variant="outline" size="sm" onClick={() => setBuka(false)}>Batal</Button>
           </div>
         </form>
       )}
@@ -76,9 +79,11 @@ function BarisBagiHasil({ t }: { t: GgsSale }) {
 export function BagiHasilGgs({ studio }: { studio: Studio }) {
   const rekap = useServerFn(rekapPenjualanGgs);
   const [periode, setPeriode] = useState<PeriodeDashboard>("hari");
+  const [cari, setCari] = useState("");
   const { from, to } = periodeDashboard(periode, jakartaToday());
   const q = useQuery({ queryKey: ["ggs-sales", "bagi-hasil", from, to], queryFn: () => rekap({ data: { from, to } }), refetchInterval: 60000 });
   const r = rekapBagiHasil((q.data ?? []).filter((s) => s.studio === studio));
+  const tampil = r.staf.filter((s) => namaStaf(s.staffId).toLowerCase().includes(cari.trim().toLowerCase()));
 
   return (
     <section>
@@ -87,6 +92,10 @@ export function BagiHasilGgs({ studio }: { studio: Studio }) {
           <button key={p.id} type="button" role="tab" aria-selected={periode === p.id} onClick={() => setPeriode(p.id)}
             className={`shrink-0 rounded-full border px-4 py-2 text-sm font-semibold ${periode === p.id ? "border-(--ggs-aksen) bg-(--ggs-aksen) text-white" : "border-[#d8c9b8] bg-white text-[#6b5a4a]"}`}>{p.label}</button>
         ))}
+      </div>
+      <div className="mb-4 grid grid-cols-[minmax(0,1fr)_auto] gap-2">
+        <div className="relative min-w-0"><Search className="absolute left-3 top-3 size-4 text-muted-foreground" /><Input aria-label="Cari bagi hasil karyawan" placeholder="Cari nama karyawan…" value={cari} onChange={(e) => setCari(e.target.value)} className="h-10 bg-card pl-9" /></div>
+        <Button type="button" variant="outline" size="icon" title="Segarkan bagi hasil" aria-label="Segarkan bagi hasil" disabled={q.isFetching} onClick={() => void q.refetch()}><RefreshCw className={q.isFetching ? "animate-spin motion-reduce:animate-none" : ""} /></Button>
       </div>
       {q.isLoading ? <p>Memuat…</p> : q.isError ? <p role="alert">Data belum bisa dimuat. Muat ulang halaman.</p> : (
         <>
@@ -97,7 +106,7 @@ export function BagiHasilGgs({ studio }: { studio: Studio }) {
           </dl>
           <ul className="mt-3 space-y-2" data-testid="bagi-daftar">
             {!r.staf.length && <li className="text-sm text-[#8a7b6c]">Belum ada transaksi yang mencatat karyawan di periode ini. Pilih karyawan dan isi bagi hasil saat menyimpan transaksi di Kasir.</li>}
-            {r.staf.map((s) => (
+            {tampil.map((s) => (
               <li key={s.staffId} className="rounded-xl bg-white" data-testid={`bagi-staf-${s.staffId}`}>
                 <details>
                   <summary className="grid cursor-pointer grid-cols-[minmax(0,1fr)_auto] items-center gap-3 px-4 py-3">
@@ -114,6 +123,7 @@ export function BagiHasilGgs({ studio }: { studio: Studio }) {
               </li>
             ))}
           </ul>
+          {r.staf.length > 0 && !tampil.length && <p className="py-6 text-center text-sm text-muted-foreground">Karyawan tidak ditemukan.</p>}
           <p className="mt-3 text-xs text-[#8a7b6c]">Tekan nama karyawan untuk melihat rincian transaksinya. Tekan Ubah pada transaksi untuk mengganti persen atau rupiahnya; bagian karyawan dihitung ulang. Bagi hasil tidak menambah tagihan pelanggan.</p>
         </>
       )}

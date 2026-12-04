@@ -3,8 +3,9 @@
 import { useEffect, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { CircleCheck, CircleSlash } from "lucide-react";
+import { CircleCheck, CircleSlash, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import type { Studio } from "@/components/ggs-admin-kasir";
 import { aturStatusKaryawanGgs } from "@/lib/ggs-admin.functions";
 import { statusKaryawan } from "@/lib/ggs-status";
@@ -33,6 +34,7 @@ export function StatusKaryawanGgs({ studio, jadwal }: { studio: Studio; jadwal: 
   const [pilih, setPilih] = useState("");
   const hari = days.includes(pilih) ? pilih : today;
   const [pesan, setPesan] = useState("");
+  const [cari, setCari] = useState("");
   const m = useMutation({
     mutationFn: (v: { staffId: string; times: string[] }) => atur({ data: { ...v, date: hari } }),
     onSuccess: async () => {
@@ -43,10 +45,15 @@ export function StatusKaryawanGgs({ studio, jadwal }: { studio: Studio; jadwal: 
   });
   const simpan = (staffId: string, times: string[]) => { setPesan(""); m.mutate({ staffId, times }); };
   const anggota = TEAM_GROUPS.find((g) => g.id === studio)?.members ?? [];
+  const tampil = anggota.filter((a) => `${a.name ?? ""} ${a.role}`.toLowerCase().includes(cari.trim().toLowerCase()));
+  const states = anggota.map((a) => statusKaryawan(jadwal, a.id, hari, now));
 
   return (
     <section>
-      <p className="mb-3 text-sm text-[#6b5a4a]">Tekan <b>Tandai penuh</b> saat karyawan sedang penuh, lalu <b>Buka lagi</b> saat sudah kosong. Bisa juga tekan jam satu per satu. Langsung tersimpan.</p>
+      <dl className="mb-4 grid grid-cols-3 gap-2">
+        {[["Tersedia", states.filter((s) => s.status === "kosong").length], ["Penuh", states.filter((s) => s.status === "penuh").length], ["Libur / selesai", states.filter((s) => s.status === "libur" || s.status === "selesai").length]].map(([label, value]) => <div key={label} className="rounded-lg bg-card p-3 text-card-foreground"><dt className="text-xs opacity-70">{label}</dt><dd className="mt-1 text-xl font-bold tabular-nums">{value}</dd></div>)}
+      </dl>
+      <div className="relative mb-4"><Search className="absolute left-3 top-3 size-4 text-muted-foreground" /><Input aria-label="Cari karyawan" placeholder="Cari nama atau posisi karyawan…" value={cari} onChange={(e) => setCari(e.target.value)} className="h-10 bg-card pl-9" /></div>
       <div className="mb-4 flex gap-2 overflow-x-auto pb-1" role="tablist" aria-label="Pilih hari">
         {days.map((d) => (
           <button key={d} type="button" role="tab" aria-selected={d === hari} onClick={() => { setPilih(d); setPesan(""); }} data-testid={`status-hari-${d}`}
@@ -57,7 +64,7 @@ export function StatusKaryawanGgs({ studio, jadwal }: { studio: Studio; jadwal: 
         ))}
       </div>
       <div className="grid gap-3 xl:grid-cols-2">
-        {anggota.map((a) => {
+        {tampil.map((a) => {
           const st = statusKaryawan(jadwal, a.id, hari, now);
           const kosong = st.jam.filter((j) => !j.terisi).length;
           const sibuk = m.isPending && m.variables?.staffId === a.id;
@@ -65,9 +72,13 @@ export function StatusKaryawanGgs({ studio, jadwal }: { studio: Studio; jadwal: 
           return (
             <div key={a.id} className="rounded-xl bg-white p-4" data-testid={`status-staf-${a.id}`} aria-busy={sibuk}>
               <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3">
-                <div className="min-w-0">
+                <div className="flex min-w-0 items-center gap-3">
+                  <img src={`/ggs-hair-studio${a.image}`} alt="" className="size-12 shrink-0 rounded-lg object-cover" loading="lazy" />
+                  <div className="min-w-0">
                   <p className="truncate font-semibold">{a.name ?? a.role}</p>
                   <p className="truncate text-xs text-[#6b5a4a]">{a.role}{st.from ? ` · ${titik(st.from)}–${titik(st.to)}` : ""}</p>
+                  {/\badmin\b/i.test(a.role) && <p className="mt-1 text-[11px] text-muted-foreground">Jadwal internal</p>}
+                  </div>
                 </div>
                 <span data-testid={`status-label-${a.id}`} className={`shrink-0 rounded-full px-3 py-1 text-xs font-bold text-white ${label.warna}`}>
                   {label.teks}{st.status === "kosong" ? ` · ${kosong} jam` : ""}
@@ -79,7 +90,7 @@ export function StatusKaryawanGgs({ studio, jadwal }: { studio: Studio; jadwal: 
                 <p className="mt-3 text-sm text-[#8a7b6c]">Jam kerja hari ini sudah lewat. Pilih hari lain di atas.</p>
               ) : (
                 <>
-                  <div className="mt-3 grid grid-cols-2 gap-2">
+                  <div className="mt-3 grid gap-2 min-[380px]:grid-cols-2">
                     <Button type="button" disabled={sibuk || kosong === 0} data-testid={`status-penuh-${a.id}`}
                       className="h-11 bg-[#a8792b] text-white hover:bg-[#8f6622]" onClick={() => simpan(a.id, st.jam.map((j) => j.time))}>
                       <CircleSlash />Tandai penuh
@@ -105,7 +116,7 @@ export function StatusKaryawanGgs({ studio, jadwal }: { studio: Studio; jadwal: 
           );
         })}
       </div>
-      <p className="mt-3 text-xs text-[#8a7b6c]">Hijau = jam kosong, cokelat dicoret = jam terisi.</p>
+      {!tampil.length && <p className="py-8 text-center text-sm text-muted-foreground">Karyawan tidak ditemukan.</p>}
       {pesan && <p role="status" className="sticky bottom-3 mt-4 rounded-xl bg-white/95 p-3 text-sm font-medium shadow">{pesan}</p>}
     </section>
   );

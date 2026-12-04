@@ -118,5 +118,10 @@ export const TEAM_GROUPS: TeamGroup[] = [
   },
 ];
 
+// Keep all portraits in TEAM_GROUPS; only customer-facing schedules use this subset.
+export const SCHEDULE_TEAM_GROUPS = TEAM_GROUPS.map((group) => ({
+  ...group, members: group.members.filter((member) => !/\badmin\b/i.test(member.role)),
+}));
+
 export const teamWaText = (group: TeamGroup, member: TeamMember) =>
   `Halo ${group.studio}, saya ingin booking layanan *${member.service}* dengan tim ${member.role}. Kapan jadwal yang tersedia?`;

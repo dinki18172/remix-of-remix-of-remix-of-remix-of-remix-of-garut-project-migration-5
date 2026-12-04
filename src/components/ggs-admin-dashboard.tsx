@@ -52,7 +52,7 @@ export function DashboardGgs() {
   return (
     <section className="mt-5" data-testid="ggs-dashboard" style={{ "--ggs-aksen": aksen } as CSSProperties}>
       <div className="flex flex-wrap items-end gap-x-6 gap-y-3">
-        <div className="inline-flex gap-1 rounded-full bg-white p-1" role="tablist" aria-label="Studio">
+        <div className="grid w-full max-w-sm grid-cols-3 gap-1 rounded-full bg-white p-1" role="tablist" aria-label="Studio">
           {FILTER.map((f) => (
             <button key={f.id} type="button" role="tab" aria-selected={filter === f.id} onClick={() => setFilter(f.id)} data-testid={`dash-filter-${f.id}`}
               style={filter === f.id ? { backgroundColor: f.warna, color: "#fff" } : { color: f.warna }}
@@ -121,7 +121,7 @@ export function DashboardGgs() {
                 <h2 className={judul}>Cowok dan Cewek</h2>
                 {(["pria", "wanita"] as const).map((id) => (
                   <div key={id} className="mt-3">
-                    <div className="flex items-baseline justify-between gap-2 text-sm">
+                    <div className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-2 text-sm">
                       <span className="font-semibold" style={{ color: WARNA_STUDIO[id] }}>{id === "pria" ? "Cowok · GGS Barber" : "Cewek · GGS Beauty"}</span>
                       <span className="shrink-0 font-bold" data-testid={`dash-studio-${id}`}>{rupiah(d.perStudio[id].total)}</span>
                     </div>

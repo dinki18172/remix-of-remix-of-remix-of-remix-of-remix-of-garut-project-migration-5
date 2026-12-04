@@ -267,7 +267,7 @@ export function KasirGgs({ studio, diskon }: { studio: Studio; diskon: GgsDiscou
             <p className="text-[11px] font-bold uppercase tracking-wider opacity-60">Tagihan pelanggan</p>
             <dl className="mt-1.5 space-y-1">
               <div className="flex items-baseline justify-between gap-3 text-sm"><dt>{jumlahItem} item</dt><dd className="font-semibold tabular-nums">{rupiah(total)}</dd></div>
-              <div className="flex items-baseline justify-between gap-3 border-t border-black/10 pt-1.5"><dt className="text-sm font-semibold">Total dibayar pelanggan</dt><dd className="text-3xl font-bold tabular-nums text-(--ggs-aksen)" data-testid="kasir-total">{rupiah(total)}</dd></div>
+              <div className="grid gap-1 border-t border-black/10 pt-1.5"><dt className="text-sm font-semibold">Total dibayar pelanggan</dt><dd className="break-words text-2xl font-bold tabular-nums text-(--ggs-aksen) sm:text-3xl" data-testid="kasir-total">{rupiah(total)}</dd></div>
               {bayar === "tunai" && <>
                 <div className="flex items-baseline justify-between gap-3 text-sm"><dt>Uang diterima</dt><dd className="font-semibold tabular-nums">{rupiah(uang)}</dd></div>
                 <div className="flex items-baseline justify-between gap-3 text-sm"><dt>Kembalian</dt><dd className="text-lg font-bold tabular-nums" data-testid="kasir-kembalian">{rupiah(kembalian(total, uang))}</dd></div>
@@ -295,7 +295,7 @@ export function KasirGgs({ studio, diskon }: { studio: Studio; diskon: GgsDiscou
       <div className={`${kartu} mt-6`} data-testid="kasir-preview-bill">
         <div className="grid items-start gap-5 md:grid-cols-[260px_minmax(0,1fr)]">
           <KertasStruk struk={struk ?? draf} />
-          <div className="space-y-3">
+          <div className="min-w-0 space-y-3">
             <h2 className="text-lg font-semibold">Preview bill</h2>
             <p className="text-sm opacity-70">{struk ? `Struk transaksi terakhir (${struk.no}). Mulai pesanan baru untuk melihat draf berikutnya.` : "Bill ikut berubah saat Anda menambah layanan. Bisa dicetak, diunduh PDF, atau dikirim ke WhatsApp pelanggan."}</p>
             <TombolStruk struk={struk ?? draf} disabled={!struk && !baris.length} />
@@ -322,7 +322,7 @@ export function KasirGgs({ studio, diskon }: { studio: Studio; diskon: GgsDiscou
                 <p className="truncate text-sm font-semibold">{jam(s.createdAt)} · {s.customer || "Pelanggan"}{namaStaf(s.staffId) ? ` · ${namaStaf(s.staffId)}` : ""}</p>
                 <p className="truncate text-xs opacity-70">{s.items.map((i) => `${i.name}${i.qty > 1 ? ` ×${i.qty}` : ""}`).join(", ")}</p>
               </div>
-              <div className="flex shrink-0 items-center gap-1 sm:gap-3">
+              <div className="flex max-w-full flex-wrap items-center justify-end gap-1 sm:gap-3">
                 <div className="text-right"><p className="text-sm font-bold tabular-nums">{rupiah(s.total)}</p><p className="text-xs uppercase opacity-60">{s.payment}{s.discountId ? " · Diskon" : ""}</p>{!!s.share?.amount && <p className="text-xs opacity-60">Bagi hasil {rupiah(s.share.amount)}</p>}</div>
                 <button type="button" aria-label={`Struk transaksi ${jam(s.createdAt)}`} onClick={() => setStruk(buatStruk(s, namaStaf(s.staffId)))} className="grid size-9 place-items-center rounded-full hover:bg-(--ggs-aksen-lembut)"><Printer className="size-4" /></button>
                 <KonfirmasiHapus judul="Batalkan transaksi ini?" keterangan={`${jam(s.createdAt)} · ${s.customer || "Pelanggan"} · ${rupiah(s.total)}. Transaksi dihapus dan tidak bisa dikembalikan.`} tombol="Ya, batalkan" onHapus={() => hapus.mutate(s.id)}>

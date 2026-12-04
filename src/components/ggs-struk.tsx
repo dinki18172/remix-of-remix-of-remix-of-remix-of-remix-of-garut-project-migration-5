@@ -1,13 +1,16 @@
 // Receipt preview and print for a GGS sale, sized for 58 mm Bluetooth thermal printers.
 // Printing goes through the phone/PC print dialog (e.g. RawBT or the printer's print service on Android).
 import { FileDown, Printer, Send } from "lucide-react";
+import { useSyncExternalStore } from "react";
+import { KoneksiPrinterGgs } from "@/components/ggs-printer";
+import { ggsPrinter, receiptBytes } from "@/lib/ggs-printer";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { rupiah } from "@/lib/ggs-kasir";
 import { GGS_KONTAK, type Struk } from "@/lib/ggs-struk";
 
 const BAYAR = { tunai: "Tunai", qris: "QRIS", transfer: "Transfer" } as const;
-const esc = (t: string) => t.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
+const esc = (t: string) => t.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c] ?? c);
 
 function htmlStruk(s: Struk, logo: string) {
   const k = GGS_KONTAK[s.studio];
@@ -30,9 +33,10 @@ function cetak(s: Struk) {
   const f = document.createElement("iframe");
   f.style.cssText = "position:fixed;width:0;height:0;border:0;right:0;bottom:0";
   document.body.appendChild(f);
-  const d = f.contentDocument!;
+  const d = f.contentDocument;
+  if (!d) { f.remove(); return; }
   d.open(); d.write(htmlStruk(s, `${location.origin}/ggs-hair-studio/ggs-logo-192.png`)); d.close();
-  const go = () => { f.contentWindow!.focus(); f.contentWindow!.print(); setTimeout(() => f.remove(), 1500); };
+  const go = () => { f.contentWindow?.focus(); f.contentWindow?.print(); setTimeout(() => f.remove(), 1500); };
   const img = d.querySelector("img");
   if (img && !img.complete) { img.onload = go; img.onerror = go; } else go();
 }
@@ -101,11 +105,16 @@ export function KertasStruk({ struk }: { struk: Struk }) {
 }
 
 export function TombolStruk({ struk, disabled }: { struk: Struk; disabled?: boolean }) {
+  const printer = useSyncExternalStore(ggsPrinter.subscribe, ggsPrinter.snapshot, ggsPrinter.serverSnapshot);
   return (
-    <div className="grid grid-cols-3 gap-2">
-      <Button type="button" className="bg-[var(--ggs-aksen,var(--primary))] text-white hover:opacity-90" disabled={disabled} onClick={() => cetak(struk)}><Printer />Cetak</Button>
+    <div className="space-y-3" data-studio={struk.studio}>
+      <KoneksiPrinterGgs />
+      <div className="grid grid-cols-3 gap-2">
+      <Button type="button" disabled={disabled || printer.printing} onClick={() => printer.name ? void ggsPrinter.print(() => receiptBytes(struk)) : cetak(struk)}><Printer />{printer.printing ? "Mencetak…" : "Cetak"}</Button>
       <Button type="button" variant="outline" disabled={disabled} onClick={() => void unduhPdfStruk(struk)}><FileDown />PDF</Button>
       <Button type="button" variant="outline" disabled={disabled} onClick={() => void kirimWaStruk(struk)}><Send />WA</Button>
+      </div>
+      {printer.name && <Button type="button" variant="ghost" size="sm" disabled={disabled || printer.printing} onClick={() => cetak(struk)}><Printer />Cetak biasa</Button>}
     </div>
   );
 }
@@ -118,7 +127,7 @@ export function StrukDialog({ struk, onClose }: { struk: Struk | null; onClose: 
         {struk && <>
           <KertasStruk struk={struk} />
           <TombolStruk struk={struk} />
-          <p className="text-center text-xs text-muted-foreground">Cetak: ukuran 58 mm, pilih printer Bluetooth saat jendela cetak muncul. WA: kirim PDF struk ke pelanggan.</p>
+          <p className="text-center text-xs text-muted-foreground">Struk 58 mm. Koneksi langsung untuk printer BLE ESC/POS; printer Bluetooth biasa menggunakan jendela cetak perangkat.</p>
         </>}
       </DialogContent>
     </Dialog>

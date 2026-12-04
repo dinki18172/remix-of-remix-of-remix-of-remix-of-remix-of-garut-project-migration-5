@@ -55,11 +55,12 @@ export function BackupGgs() {
       <section className="rounded-2xl bg-white p-5 shadow-sm">
         <h2 className="text-lg font-semibold">Unduh backup</h2>
         <p className="mt-1 text-sm text-[#6b5a4a]">Satu file berisi jadwal karyawan, diskon, dan semua transaksi kasir (termasuk bagi hasil). Simpan di tempat aman.</p>
+        <p className="mt-3 border-l-2 border-primary pl-3 text-sm text-muted-foreground">Sebelum remix, unduh backup terbaru. Setelah remix, pulihkan file ini agar transaksi dan perubahan jadwal/promo tidak tertinggal. Foto, akun, dan data website lainnya tidak termasuk backup GGS.</p>
         <div className="mt-4 flex flex-wrap items-center gap-3">
           <Button onClick={() => { setSiap(null); mBuat.mutate(); }} disabled={mBuat.isPending} variant="outline">
             {mBuat.isPending ? "Menyiapkan…" : "Siapkan backup"}
           </Button>
-          {siap && <Button onClick={() => unduh(siap.teks, siap.nama)} className="bg-[#2b2118] text-white hover:bg-[#44352a]"><Download /> Unduh {siap.nama}</Button>}
+          {siap && <Button onClick={() => unduh(siap.teks, siap.nama)}><Download /> Unduh backup</Button>}
         </div>
         {siap && <p className="mt-2 text-xs text-[#8a7b6c]">Isi: {siap.ringkas}.</p>}
         {mBuat.isError && <p role="alert" className="mt-2 text-sm text-red-700">{mBuat.error instanceof Error ? mBuat.error.message : "Backup gagal dibuat."}</p>}
@@ -70,7 +71,7 @@ export function BackupGgs() {
         <input ref={input} type="file" accept="application/json,.json" aria-label="File backup GGS" className="mt-4 block w-full text-sm" onChange={(e) => void pilih(e.target.files?.[0])} />
         {file && (
           <div className="mt-3 rounded-lg bg-[#f5f1e9] p-3 text-sm">
-            <p>{file.ringkas}</p>
+            <p className="break-words">{file.ringkas}</p>
             <div className="mt-3 flex gap-2">
               <Button onClick={() => mPulih.mutate(file.teks)} disabled={mPulih.isPending}><Upload />{mPulih.isPending ? "Memulihkan…" : "Ya, pulihkan"}</Button>
               <Button variant="outline" onClick={() => { setFile(null); if (input.current) input.current.value = ""; }}>Batal</Button>

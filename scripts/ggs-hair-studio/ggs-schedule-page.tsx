@@ -4,7 +4,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'wouter';
 import { ArrowRight, CalendarDays, Clock, MessageCircle } from 'lucide-react';
-import { TEAM_GROUPS } from './team-data';
+import { SCHEDULE_TEAM_GROUPS } from './team-data';
 import { openGgsOrder } from './ggs-order-sheet';
 import { jakartaToday } from './diskon';
 import scheduleJson from './jadwal.json';
@@ -15,6 +15,7 @@ import {
   scheduleForDay,
   scheduleNextDays,
   scheduleSummary,
+  publicSchedule,
   type GgsSchedule,
 } from './jadwal';
 
@@ -41,7 +42,7 @@ export function GgsSchedulePage() {
   const days = scheduleNextDays(today, 7);
   const [picked, setPicked] = useState<string | null>(null);
   const day = picked && days.includes(picked) ? picked : today;
-  const summary = scheduleSummary(schedule, day, now);
+  const summary = scheduleSummary(publicSchedule(schedule), day, now);
 
   return (
     <section className="ggs-schedule" aria-labelledby="ggs-schedule-title" data-testid="section-schedule-page">
@@ -87,7 +88,7 @@ export function GgsSchedulePage() {
         ))}
       </div>
 
-      {TEAM_GROUPS.map((group) => (
+      {SCHEDULE_TEAM_GROUPS.map((group) => (
         <div className="ggs-schedule__group" key={group.id} data-testid={`schedule-group-${group.id}`}>
           <h2>{group.studio}</h2>
           {group.members.map((member) => {
@@ -157,8 +158,8 @@ export function GgsScheduleHome() {
     return () => window.clearInterval(timer);
   }, []);
   const today = jakartaToday(now);
-  const summary = scheduleSummary(schedule, today, now);
-  const rows = TEAM_GROUPS.flatMap((group) =>
+  const summary = scheduleSummary(publicSchedule(schedule), today, now);
+  const rows = SCHEDULE_TEAM_GROUPS.flatMap((group) =>
     group.members.map((member) => ({ group, member, state: scheduleForDay(schedule, member.id, today, now) })),
   );
 

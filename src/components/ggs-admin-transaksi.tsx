@@ -3,7 +3,7 @@
 import { useMemo, useState, type FormEvent } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Download, Eye, Pencil, Plus, Search, Trash2 } from "lucide-react";
+import { Download, Eye, Pencil, Plus, Search, Trash2, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -113,8 +113,11 @@ export function TransaksiGgs({ diskon }: { diskon: GgsDiscount[] }) {
 
   return (
     <section className="mt-5" data-testid="ggs-transaksi">
+      <dl className="mb-4 grid grid-cols-2 gap-2 lg:grid-cols-4">
+        {[["Transaksi", String(sales.length)], ["Total tagihan", rupiah(total)], ["Tunai", rupiah(sales.filter((s) => s.payment === "tunai").reduce((n, s) => n + s.total, 0))], ["Non tunai", rupiah(sales.filter((s) => s.payment !== "tunai").reduce((n, s) => n + s.total, 0))]].map(([label, value]) => <div key={label} className="min-w-0 rounded-lg bg-card p-4 text-card-foreground"><dt className="text-xs opacity-70">{label}</dt><dd className="mt-1 break-words text-lg font-bold tabular-nums">{value}</dd></div>)}
+      </dl>
       <div className={`${kartu} p-4`}>
-        <div className="grid gap-3 xl:grid-cols-[minmax(240px,1fr)_auto_auto_auto] xl:items-end">
+        <div className="grid min-w-0 gap-3 md:grid-cols-2 2xl:grid-cols-[minmax(240px,1fr)_auto_auto_auto] 2xl:items-end">
           <label className="text-xs font-medium text-[#6b5a4a]">Cari transaksi
             <span className="relative mt-1 block"><Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-[#8a7b6c]" />
               <Input value={cari} onChange={(e) => setCari(e.target.value)} placeholder="Pelanggan, layanan, karyawan, keterangan…" className="h-10 bg-white pl-9" />
@@ -139,10 +142,11 @@ export function TransaksiGgs({ diskon }: { diskon: GgsDiscount[] }) {
         <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-[#f1e6d8] pt-3">
           <p className="text-sm text-[#6b5a4a]"><strong className="text-[#2b2118]">{sales.length}</strong> transaksi · <strong className="text-[#2b2118]">{rupiah(total)}</strong>{sales.length !== semua.length ? ` · difilter dari ${semua.length}` : ""}</p>
           <div className="flex flex-wrap gap-2">
+            <Button type="button" variant="outline" size="icon" title="Segarkan transaksi" aria-label="Segarkan transaksi" disabled={q.isFetching} onClick={() => void q.refetch()}><RefreshCw className={q.isFetching ? "animate-spin motion-reduce:animate-none" : ""} /></Button>
             <Button type="button" variant="outline" size="sm" onClick={reset}>Atur ulang filter</Button>
             <Button type="button" size="sm" variant="outline" onClick={() => void unduh("excel")} disabled={!sales.length || !!menyiapkan}><Download />{menyiapkan === "excel" ? "Menyiapkan…" : "Excel"}</Button>
             <Button type="button" size="sm" variant="outline" onClick={() => void unduh("pdf")} disabled={!sales.length || !!menyiapkan}><Download />{menyiapkan === "pdf" ? "Menyiapkan…" : "PDF"}</Button>
-            {siapUnduh && <Button type="button" size="sm" onClick={simpanFile} data-testid="transaksi-unduh"><Download />Unduh {siapUnduh.nama}</Button>}
+            {siapUnduh && <Button type="button" size="sm" onClick={simpanFile} data-testid="transaksi-unduh"><Download />Unduh file siap</Button>}
           </div>
         </div>
       </div>
@@ -152,7 +156,7 @@ export function TransaksiGgs({ diskon }: { diskon: GgsDiscount[] }) {
         <div role="alert" className="mt-5 rounded-xl bg-white p-4 text-sm">Transaksi belum bisa dimuat. <button type="button" className="font-semibold underline" onClick={() => void q.refetch()}>Coba lagi</button></div>
       ) : !sales.length ? <p className="mt-5 rounded-xl bg-white p-6 text-sm text-[#8a7b6c]">Tidak ada transaksi yang cocok dengan filter.</p> : (
         <>
-          <div className={`${kartu} mt-4 hidden overflow-hidden lg:block`}>
+          <div className={`${kartu} mt-4 hidden overflow-x-auto 2xl:block`}>
             <div className="grid grid-cols-[155px_minmax(240px,1fr)_155px_110px_130px_150px] gap-3 border-b border-[#eadfce] bg-[#faf7f1] px-4 py-3 text-xs font-semibold text-[#8a7b6c]">
               <span>Tanggal & jam</span><span>Pelanggan & layanan</span><span>Studio</span><span>Pembayaran</span><span className="text-right">Total</span><span className="text-center">Aksi</span>
             </div>
@@ -160,7 +164,7 @@ export function TransaksiGgs({ diskon }: { diskon: GgsDiscount[] }) {
               {sales.map((s) => <BarisDesktop key={s.id} sale={s} diskon={diskon} onDetail={() => setDetail(s)} onEdit={() => bukaEdit(s)} onDelete={() => setTargetHapus(s)} />)}
             </ul>
           </div>
-          <ul className="mt-4 space-y-3 lg:hidden" data-testid="transaksi-list">
+          <ul className="mt-4 space-y-3 2xl:hidden" data-testid="transaksi-list">
             {sales.map((s) => <BarisPonsel key={s.id} sale={s} diskon={diskon} onDetail={() => setDetail(s)} onEdit={() => bukaEdit(s)} onDelete={() => setTargetHapus(s)} />)}
           </ul>
         </>
@@ -219,7 +223,7 @@ function BarisDesktop({ sale: s, diskon, onDetail, onEdit, onDelete }: { sale: G
 
 function BarisPonsel({ sale: s, diskon, onDetail, onEdit, onDelete }: { sale: GgsSale; diskon: GgsDiscount[]; onDetail: () => void; onEdit: () => void; onDelete: () => void }) {
   return <li className={`${kartu} p-4`} data-testid={`transaksi-row-${s.id}`}>
-    <div className="flex items-start justify-between gap-3"><div><p className="text-xs text-[#8a7b6c]">{formatWaktuTransaksi(s.createdAt)}</p><p className="mt-0.5 font-semibold">{s.customer || "Pelanggan"}</p></div><p className="shrink-0 font-bold">{rupiah(s.total)}</p></div>
+    <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3"><div className="min-w-0"><p className="text-xs text-[#8a7b6c]">{formatWaktuTransaksi(s.createdAt)}</p><p className="mt-0.5 break-words font-semibold">{s.customer || "Pelanggan"}</p></div><p className="shrink-0 font-bold">{rupiah(s.total)}</p></div>
     <InfoTransaksi sale={s} diskon={diskon} />
     <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[#f1e6d8] pt-3">
       <p className={`text-xs font-semibold ${s.studio === "wanita" ? "text-[#d81b72]" : "text-[#111111]"}`}>{labelStudio(s.studio)} · {s.payment.toUpperCase()}</p><TombolAksi sale={s} onDetail={onDetail} onEdit={onEdit} onDelete={onDelete} />
@@ -247,8 +251,8 @@ function FormEdit({ draft, setDraft, diskon, pending, onSubmit }: { draft: Draft
     </div>
 
     <div className="mt-5"><div className="flex items-center justify-between gap-2"><h3 className="text-sm font-semibold">Layanan</h3><Button type="button" variant="outline" size="sm" onClick={() => patch({ items: [...draft.items, { name: "", price: 0, qty: 1 }] })}><Plus />Tambah item</Button></div>
-      <div className="mt-2 space-y-2">{draft.items.map((item, i) => <div key={i} className="grid grid-cols-[minmax(0,1fr)_100px_64px_36px] items-end gap-2 rounded-lg bg-white p-2 sm:grid-cols-[minmax(0,1fr)_140px_80px_36px]">
-        <label className="text-xs">Nama<Input required value={item.name} maxLength={120} onChange={(e) => ubahItem(i, { name: e.target.value })} className="mt-1 h-9" /></label>
+      <div className="mt-2 space-y-2">{draft.items.map((item, i) => <div key={i} className="grid grid-cols-[minmax(0,1fr)_64px_36px] items-end gap-2 rounded-lg bg-white p-2 sm:grid-cols-[minmax(0,1fr)_140px_80px_36px]">
+        <label className="col-span-3 min-w-0 text-xs sm:col-span-1">Nama<Input required value={item.name} maxLength={120} onChange={(e) => ubahItem(i, { name: e.target.value })} className="mt-1 h-9" /></label>
         <label className="text-xs">Harga<Input required type="number" min={0} max={100000000} value={item.price} onChange={(e) => ubahItem(i, { price: angka(e.target.value) })} className="mt-1 h-9" /></label>
         <label className="text-xs">Jumlah<Input required type="number" min={1} max={99} value={item.qty} onChange={(e) => ubahItem(i, { qty: Math.max(1, Math.min(99, angka(e.target.value))) })} className="mt-1 h-9" /></label>
         <button type="button" aria-label={`Hapus item ${item.name || i + 1}`} disabled={draft.items.length === 1} onClick={() => patch({ items: draft.items.filter((_, k) => k !== i) })} className="grid size-9 place-items-center text-red-700 disabled:opacity-30"><Trash2 className="size-4" /></button>

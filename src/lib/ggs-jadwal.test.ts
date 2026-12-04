@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import list from "../../scripts/ggs-hair-studio/jadwal.json";
-import { TEAM_GROUPS } from "../../scripts/ggs-hair-studio/team-data";
+import { TEAM_GROUPS, SCHEDULE_TEAM_GROUPS } from "../../scripts/ggs-hair-studio/team-data";
 import {
   scheduleDateLabel,
   scheduleDayNumber,
@@ -8,6 +8,7 @@ import {
   scheduleNextDays,
   scheduleSlotTimes,
   scheduleSummary,
+  publicSchedule,
   scheduleWeekday,
   type GgsSchedule,
   type GgsStaffSchedule,
@@ -24,6 +25,19 @@ const staff = (over: Partial<GgsStaffSchedule>): GgsStaffSchedule => ({
 const one = (over: Partial<GgsStaffSchedule>): GgsSchedule => ({ stepMinutes: 60, staff: [staff(over)] });
 
 describe("GGS staff schedule", () => {
+  it("hides Admin and Head Admin from public schedules but keeps their team portraits", () => {
+    const publicIds = SCHEDULE_TEAM_GROUPS.flatMap((g) => g.members.map((m) => m.id));
+    expect(publicIds).not.toContain("hair-color");
+    expect(publicIds).not.toContain("spa");
+    expect(publicIds).toContain("barber-1");
+    const all = TEAM_GROUPS.flatMap((g) => g.members);
+    expect(all.find((m) => m.id === "hair-color")?.image).toBe("/team/tim-beauty-6.jpg");
+    expect(all.find((m) => m.id === "spa")?.image).toBe("/team/tim-beauty-7.jpg");
+  });
+  it("excludes admin-only Monday shifts from public attendance and available-hour totals", () => {
+    expect(scheduleSummary(publicSchedule(schedule), "2026-12-07", new Date("2026-12-04T04:00:00Z"))).toEqual({ working: 0, free: 0 });
+    expect(scheduleSummary(schedule, "2026-12-07", new Date("2026-12-04T04:00:00Z"))).toEqual({ working: 2, free: 16 });
+  });
   it("lists every bookable hour from opening until the last one that still fits", () => {
     expect(scheduleSlotTimes("09:00", "12:00", 60)).toEqual(["09:00", "10:00", "11:00"]);
     const day = scheduleSlotTimes("10:00", "20:00", 60);

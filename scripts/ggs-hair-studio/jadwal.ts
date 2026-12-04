@@ -1,6 +1,7 @@
 // Which GGS employee is on duty, who is off, and which hours are still free — the rules behind the
 // "Jadwal" page. The owner's data lives in jadwal.json; both files are copied into the app by patch-jadwal.mjs.
 import { jakartaToday } from './diskon';
+import { TEAM_GROUPS } from './team-data';
 
 export type GgsStaffSchedule = {
   id: string; // a member id from team-data.ts
@@ -68,6 +69,11 @@ export function scheduleForDay(schedule: GgsSchedule, staffId: string, date: str
 }
 
 /** What the page header says: how many employees are on duty and how many free hours that adds up to. */
+export function publicSchedule(schedule: GgsSchedule): GgsSchedule {
+  const admins = new Set(TEAM_GROUPS.flatMap((group) => group.members.filter((member) => /\badmin\b/i.test(member.role)).map((member) => member.id)));
+  return { ...schedule, staff: schedule.staff.filter((member) => !admins.has(member.id)) };
+}
+
 export function scheduleSummary(schedule: GgsSchedule, date: string, now = new Date()) {
   const days = schedule.staff.map((s) => scheduleForDay(schedule, s.id, date, now));
   return {

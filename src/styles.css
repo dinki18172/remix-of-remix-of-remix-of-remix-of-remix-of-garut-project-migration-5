@@ -2839,3 +2839,23 @@ html, body, #root {
 .psg-deck:fullscreen .psg-stage, .psg-deck-penuh .psg-stage { margin: 0 auto; max-width: none; flex: none; }
 .psg-deck:fullscreen, .psg-deck-penuh { background: #000 !important; z-index: 2147483000; width: 100vw; height: 100dvh; min-height: 0 !important; overflow: hidden; justify-content: center; }
 .psg-deck:fullscreen .psg-stage, .psg-deck-penuh .psg-stage { width: min(100vw, calc(100dvh * 16 / 9)) !important; height: auto; aspect-ratio: 16 / 9; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; }
+
+/* GGS admin-only layout safeguards, including content rendered in dialogs. */
+[data-studio="pria"] { --primary: 0 0% 7%; --primary-foreground: 0 0% 100%; }
+[data-studio="wanita"] { --primary: 332 78% 48%; --primary-foreground: 0 0% 100%; }
+.ggs-admin-panel { --ggs-panel: var(--card); --ggs-panel-ink: var(--card-foreground); }
+[data-studio] main { container-type: inline-size; }
+[data-studio] main :is(section, form, label, dl, dd) { min-width: 0; }
+[data-studio] main :is(h1, h2, h3, p, dt, dd) { overflow-wrap: anywhere; }
+[data-studio] main :is(input, select, textarea) { max-width: 100%; min-width: 0; }
+[data-studio] main button { max-width: 100%; }
+[data-studio] main button:not([role="tab"]):not(.group) { white-space: normal; }
+.ggs-employee-editor { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+.ggs-employee-editor > details { min-width: 0; }
+.ggs-employee-editor summary { list-style: none; cursor: pointer; }
+.ggs-employee-editor summary::-webkit-details-marker { display: none; }
+@container (min-width: 850px) { .ggs-employee-editor { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@container (max-width: 580px) {
+  [data-testid="kasir-riwayat"] > li { grid-template-columns: minmax(0, 1fr); }
+  [data-testid="kasir-preview-bill"] > div { grid-template-columns: minmax(0, 1fr); }
+}

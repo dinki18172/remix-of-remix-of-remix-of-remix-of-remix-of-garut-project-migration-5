@@ -4,9 +4,13 @@ import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState, type CSSProperties, type FormEvent } from "react";
-import { Calculator, DatabaseBackup, UserCheck, HandCoins, LayoutDashboard, Menu, ReceiptText, TicketPercent, X, LogOut, Plus, Trash2, Save, ExternalLink } from "lucide-react";
+import { Calculator, DatabaseBackup, UserCheck, HandCoins, LayoutDashboard, Menu, ReceiptText, TicketPercent, X, LogOut, Plus, Trash2, Save, ExternalLink, Search, ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { ggsScheduleSchema, ggsDiscountListSchema } from "@/lib/ggs-cms";
+import { jakartaToday } from "../../scripts/ggs-hair-studio/diskon";
+import { rupiah } from "@/lib/ggs-kasir";
 import { Label } from "@/components/ui/label";
 import type { GgsCmsSave } from "@/lib/ggs-cms";
 import { KasirGgs, type Studio } from "@/components/ggs-admin-kasir";
@@ -30,7 +34,7 @@ const HARI = ["Min", "Sen", "Sel", "Rab", "Kam", "Jum", "Sab"];
 
 export const Route = createFileRoute("/ggs-hair-studio_/admin")({
   loader: () => statusAdminGgs(),
-  head: () => ({ meta: [{ title: "Admin GGS Hair Studio" }, { name: "robots", content: "noindex, nofollow" }, { name: "theme-color", content: "#2b2118" }] }),
+  head: () => ({ meta: [{ title: "Admin GGS Hair Studio" }, { name: "description", content: "Kasir, transaksi, jadwal karyawan dan pengelolaan GGS Hair Studio." }, { property: "og:title", content: "Admin GGS Hair Studio" }, { property: "og:description", content: "Pengelolaan kasir dan layanan GGS Hair Studio." }, { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" }, { name: "robots", content: "noindex, nofollow" }, { name: "theme-color", content: "#2b2118" }] }),
   component: AdminGgs,
 });
 
@@ -164,14 +168,14 @@ function EditorGgs() {
             className="mr-2 grid size-10 shrink-0 place-items-center rounded-xl border border-[#dfd4c4] bg-[#f9f5ee] text-[#46362a] shadow-sm">
             <Menu size={18} />
           </button>
-          <span className="text-[#a28b70]">GGS Hair Studio</span><span className="text-[#c5b8a7]">/</span>
-          <span className="truncate font-semibold text-[#564535]">{aktif.label}</span>
+          <span className="hidden shrink-0 text-[#a28b70] sm:inline">GGS Hair Studio</span><span className="hidden text-[#c5b8a7] sm:inline">/</span>
+          <span className="min-w-0 truncate font-semibold text-[#564535]">{aktif.label}</span>
         </div>
         <div className={`mx-auto px-4 py-6 lg:px-8 ${tab === "kasir" || tab === "karyawan" || tab === "bagi" || tab === "dashboard" || tab === "transaksi" ? "max-w-[1760px]" : "max-w-5xl"}`}>
           <h1 className="text-2xl font-semibold">{aktif.label}</h1>
           <p className="mt-1 text-sm text-[#6b5a4a]">{aktif.info}</p>
           {tab === "backup" ? <BackupGgs /> : tab === "dashboard" ? <DashboardGgs /> : tab === "transaksi" ? <TransaksiGgs diskon={diskon} /> : <>
-          <div className="my-5 inline-flex gap-1 rounded-full bg-white p-1 shadow-sm" role="tablist" aria-label="Studio">
+          <div className="my-5 grid w-full max-w-md grid-cols-2 gap-1 rounded-full bg-white p-1 shadow-sm" role="tablist" aria-label="Studio">
             {STUDIO.map((t) => (
               <button key={t.id} type="button" role="tab" aria-selected={studio === t.id} onClick={() => setStudio(t.id)} data-testid={`ggs-admin-studio-${t.id}`}
                 style={studio === t.id ? { backgroundColor: t.aksen, color: "#fff" } : { color: t.aksen }}
@@ -182,7 +186,8 @@ function EditorGgs() {
             ))}
           </div>
           {tab === "kasir" ? <KasirGgs studio={studio} diskon={diskon} /> : tab === "bagi" ? <BagiHasilGgs studio={studio} /> : q.isLoading ? <p>Memuat…</p> : q.isError ? <p role="alert">Data belum bisa dimuat. Muat ulang halaman.</p> : tab === "karyawan" ? (<>
-            <div className="mb-4 flex w-fit overflow-hidden rounded-lg border border-[#d8c9b8] bg-white text-sm font-semibold" role="tablist" aria-label="Bagian karyawan">
+            {row("jadwal")?.updatedAt && <p className="mb-3 text-xs text-muted-foreground" role="status">Jadwal tersimpan · {new Intl.DateTimeFormat("id-ID", { timeZone: "Asia/Jakarta", dateStyle: "medium", timeStyle: "short" }).format(new Date(row("jadwal")?.updatedAt ?? ""))}</p>}
+            <div className="mb-4 grid w-full max-w-lg grid-cols-2 overflow-hidden rounded-lg border border-[#d8c9b8] bg-white text-sm font-semibold" role="tablist" aria-label="Bagian karyawan">
               {([["status", "Hari ini · penuh / kosong"], ["jadwal", "Jadwal tetap"]] as const).map(([id, l]) => (
                 <button key={id} type="button" role="tab" aria-selected={subKaryawan === id} onClick={() => setSubKaryawan(id)}
                   className={`px-4 py-2 ${subKaryawan === id ? "bg-(--ggs-aksen) text-white" : "bg-white text-[#6b5a4a] hover:bg-[#f5f1e9]"}`}>{l}</button>
@@ -214,10 +219,10 @@ function useSimpan() {
   return { m, pesan, setPesan };
 }
 
-function TombolSimpan({ s, onClick }: { s: ReturnType<typeof useSimpan>; onClick: () => void }) {
+function TombolSimpan({ s, onClick, disabled = false }: { s: ReturnType<typeof useSimpan>; onClick: () => void; disabled?: boolean }) {
   return (
     <div className="sticky bottom-0 mt-6 flex flex-wrap items-center gap-3 rounded-xl bg-white/95 p-3 shadow">
-      <Button onClick={onClick} disabled={s.m.isPending}><Save />{s.m.isPending ? "Menyimpan…" : "Simpan perubahan"}</Button>
+      <Button onClick={onClick} disabled={s.m.isPending || disabled}><Save />{s.m.isPending ? "Menyimpan…" : "Simpan perubahan"}</Button>
       {s.pesan && <p role="status" className="text-sm">{s.pesan}</p>}
     </div>
   );
@@ -227,6 +232,8 @@ function EditorJadwal({ awal, studio }: { awal: Jadwal; studio: Studio }) {
   const [j, setJ] = useState<Jadwal>(awal);
   const s = useSimpan();
   const [libur, setLibur] = useState<Record<string, string>>({});
+  const [cari, setCari] = useState("");
+  const berubah = JSON.stringify(j) !== JSON.stringify(awal);
   const staf = (id: string): Staf => j.staff.find((x) => x.id === id) ?? { id, weekdays: [], from: "10:00", to: "20:00" };
   const ubah = (id: string, patch: Partial<Staf>) => {
     s.setPesan("");
@@ -238,16 +245,21 @@ function EditorJadwal({ awal, studio }: { awal: Jadwal; studio: Studio }) {
   };
   return (
     <section>
-      <p className="mb-4 text-sm text-[#6b5a4a]">Centang hari masuk tiap karyawan, isi jam kerja, dan tambahkan tanggal libur khusus (cuti, sakit, hari besar).</p>
+      <div className="relative mb-4"><Search className="absolute left-3 top-3 size-4 text-muted-foreground" /><Input aria-label="Cari jadwal karyawan" placeholder="Cari nama atau posisi karyawan…" value={cari} onChange={(e) => setCari(e.target.value)} className="h-10 bg-card pl-9" /></div>
       {TEAM_GROUPS.filter((g) => g.id === studio).map((g) => (
         <div key={g.id} className="mb-6">
-          <h2 className="mb-2 text-lg font-semibold text-(--ggs-aksen)">{g.label}</h2>
-          <div className="space-y-3">
-            {g.members.map((m) => {
+          <h2 className="mb-3 text-lg font-semibold text-(--ggs-aksen)">{g.label} <span className="text-sm font-normal text-muted-foreground">· {g.members.length} orang</span></h2>
+          <div className="ggs-employee-editor">
+            {g.members.filter((m) => `${m.name ?? ""} ${m.role}`.toLowerCase().includes(cari.trim().toLowerCase())).map((m) => {
               const st = staf(m.id);
               return (
-                <div key={m.id} className="rounded-xl bg-white p-4" data-testid={`admin-staf-${m.id}`}>
-                  <p className="font-semibold">{m.name ?? m.role} <span className="font-normal text-[#6b5a4a]">· {m.role}</span></p>
+                <details key={m.id} className="rounded-lg border border-border bg-card p-4 text-card-foreground" data-testid={`admin-staf-${m.id}`}>
+                  <summary className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-3">
+                    <img src={`/ggs-hair-studio${m.image}`} alt="" className="size-12 shrink-0 rounded-lg object-cover" loading="lazy" />
+                    <span className="min-w-0"><span className="block truncate font-semibold">{m.name ?? m.role}</span><span className="block text-xs text-muted-foreground">{m.role}{/\badmin\b/i.test(m.role) ? " · Internal" : ""}</span><span className="mt-1 block text-xs">{st.weekdays.length ? `${st.weekdays.length} hari · ${st.from}–${st.to}` : "Belum ada hari masuk"}</span></span>
+                    <ChevronDown className="size-4 shrink-0 text-muted-foreground" />
+                  </summary>
+                  <p className="mt-4 text-xs font-semibold text-muted-foreground">Hari masuk</p>
                   <div className="mt-3 flex flex-wrap gap-1.5">
                     {HARI.map((h, i) => {
                       const on = st.weekdays.includes(i);
@@ -261,8 +273,8 @@ function EditorJadwal({ awal, studio }: { awal: Jadwal; studio: Studio }) {
                     })}
                   </div>
                   <div className="mt-3 flex flex-wrap items-end gap-3">
-                    <label className="text-sm">Mulai<Input type="time" value={st.from} onChange={(e) => ubah(m.id, { from: e.target.value })} className="mt-1 w-32" /></label>
-                    <label className="text-sm">Selesai<Input type="time" value={st.to} onChange={(e) => ubah(m.id, { to: e.target.value })} className="mt-1 w-32" /></label>
+                    <label className="text-sm">Mulai<Input aria-label={`Jam mulai ${m.name ?? m.role}`} type="time" value={st.from} onChange={(e) => ubah(m.id, { from: e.target.value })} className="mt-1 w-32" /></label>
+                    <label className="text-sm">Selesai<Input aria-label={`Jam selesai ${m.name ?? m.role}`} type="time" value={st.to} onChange={(e) => ubah(m.id, { to: e.target.value })} className="mt-1 w-32" /></label>
                     <label className="text-sm">Libur tanggal<Input type="date" value={libur[m.id] ?? ""} onChange={(e) => setLibur({ ...libur, [m.id]: e.target.value })} className="mt-1 w-44" /></label>
                     <Button type="button" variant="outline" size="sm" disabled={!libur[m.id]}
                       onClick={() => { const d = libur[m.id]; if (d && !(st.off ?? []).includes(d)) ubah(m.id, { off: [...(st.off ?? []), d].sort() }); setLibur({ ...libur, [m.id]: "" }); }}>
@@ -281,35 +293,53 @@ function EditorJadwal({ awal, studio }: { awal: Jadwal; studio: Studio }) {
                       ))}
                     </ul>
                   )}
-                </div>
+                </details>
               );
             })}
           </div>
         </div>
       ))}
-      <TombolSimpan s={s} onClick={() => s.m.mutate({ key: "jadwal", data: j })} />
+      <TombolSimpan s={s} disabled={!berubah} onClick={() => {
+        const valid = ggsScheduleSchema.safeParse(j);
+        if (!valid.success) { s.setPesan("Periksa jam kerja: jam selesai harus setelah jam mulai."); return; }
+        s.m.mutate({ key: "jadwal", data: valid.data });
+      }} />
     </section>
   );
 }
 
 const diskonBaru = (): Diskon => {
-  const today = new Date().toISOString().slice(0, 10);
+  const today = jakartaToday();
   return { id: `diskon-${Date.now()}`, audience: "wanita", title: "", label: "PROMO", promoPrice: 0, terms: "", start: today, end: today };
 };
 
 function EditorDiskon({ awal, studio }: { awal: Diskon[]; studio: Studio }) {
   const [list, setList] = useState<Diskon[]>(awal);
   const s = useSimpan();
+  const [cari, setCari] = useState("");
+  const [promoBuka, setPromoBuka] = useState<string | null>(null);
+  const today = jakartaToday();
+  const status = (v: Diskon) => v.end < today ? "Berakhir" : v.start > today ? "Akan datang" : "Periode aktif";
+  const daftar = list.filter((v) => v.audience === studio);
+  const berubah = JSON.stringify(list) !== JSON.stringify(awal);
   const ubah = (i: number, patch: Partial<Diskon>) => { s.setPesan(""); setList((cur) => cur.map((d, k) => (k === i ? { ...d, ...patch } : d))); };
   const angka = (v: string) => (v === "" ? undefined : Math.max(0, Math.round(Number(v))));
   return (
     <section>
-      <p className="mb-4 text-sm text-[#6b5a4a]">Diskon tampil otomatis di web dari tanggal mulai sampai tanggal selesai.</p>
-      <div className="space-y-3">
+      <dl className="mb-4 grid grid-cols-3 gap-2">{["Periode aktif", "Akan datang", "Berakhir"].map((label) => <div key={label} className="rounded-lg bg-card p-3 text-card-foreground"><dt className="text-xs opacity-70">{label}</dt><dd className="mt-1 text-xl font-bold">{daftar.filter((v) => status(v) === label).length}</dd></div>)}</dl>
+      <div className="mb-4 grid gap-2 sm:grid-cols-[minmax(0,1fr)_auto]">
+        <div className="relative min-w-0"><Search className="absolute left-3 top-3 size-4 text-muted-foreground" /><Input aria-label="Cari promo" placeholder="Cari promo…" value={cari} onChange={(e) => setCari(e.target.value)} className="h-10 bg-card pl-9" /></div>
+        <Button type="button" variant="outline" onClick={() => { const baru = { ...diskonBaru(), audience: studio }; setCari(""); setPromoBuka(baru.id); setList([baru, ...list]); }}><Plus />Tambah diskon</Button>
+      </div>
+      <div className="ggs-employee-editor">
         {!list.some((d) => d.audience === studio) && <p className="text-sm text-[#8a7b6c]">Belum ada diskon untuk studio ini.</p>}
-        {list.map((d, i) => d.audience !== studio ? null : (
-          <div key={d.id} className="rounded-xl border-l-4 border-(--ggs-aksen) bg-white p-4" data-testid={`admin-diskon-${i}`}>
-            <div className="grid gap-3 sm:grid-cols-2">
+        {list.map((d, i) => d.audience !== studio || !`${d.title} ${d.label}`.toLowerCase().includes(cari.trim().toLowerCase()) ? null : (
+          <details key={d.id} open={promoBuka === d.id} onToggle={(e) => { if (e.currentTarget.open) setPromoBuka(d.id); else setPromoBuka((id) => id === d.id ? null : id); }} className="rounded-lg border border-border bg-card p-4 text-card-foreground" data-testid={`admin-diskon-${i}`}>
+            <summary className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3">
+              <span className="min-w-0"><span className="text-xs font-semibold text-muted-foreground">{status(d)} · {d.label}</span><span className="mt-1 block break-words font-semibold">{d.title || "Promo baru"}</span><span className="mt-1 block text-lg font-bold text-(--ggs-aksen)">{d.priceFrom ? "Mulai " : ""}{rupiah(d.promoPrice)}</span><span className="mt-1 block text-xs text-muted-foreground">{d.start} — {d.end}</span></span>
+              <ChevronDown className="size-4 shrink-0 text-muted-foreground" />
+            </summary>
+            <div className="mt-4 grid gap-3 sm:grid-cols-2">
               <label className="text-sm sm:col-span-2">Nama promo<Input value={d.title} maxLength={80} onChange={(e) => ubah(i, { title: e.target.value })} className="mt-1" /></label>
               <label className="text-sm">Studio
                 <select value={d.audience} onChange={(e) => ubah(i, { audience: e.target.value as Diskon["audience"] })} className="mt-1 h-9 w-full rounded-md border px-2">
@@ -321,7 +351,7 @@ function EditorDiskon({ awal, studio }: { awal: Diskon[]; studio: Studio }) {
               <label className="text-sm">Harga promo<Input type="number" min={0} value={d.promoPrice || ""} onChange={(e) => ubah(i, { promoPrice: angka(e.target.value) ?? 0 })} className="mt-1" /></label>
               <label className="text-sm">Mulai<Input type="date" value={d.start} onChange={(e) => ubah(i, { start: e.target.value })} className="mt-1" /></label>
               <label className="text-sm">Selesai<Input type="date" value={d.end} onChange={(e) => ubah(i, { end: e.target.value })} className="mt-1" /></label>
-              <label className="text-sm sm:col-span-2">Keterangan<Input value={d.terms} maxLength={200} onChange={(e) => ubah(i, { terms: e.target.value })} className="mt-1" /></label>
+              <label className="text-sm sm:col-span-2">Keterangan<Textarea value={d.terms} maxLength={200} onChange={(e) => ubah(i, { terms: e.target.value })} className="mt-1" /></label>
             </div>
             <div className="mt-3 flex flex-wrap items-center gap-1.5">
               <span className="mr-1 text-sm">Hanya hari:</span>
@@ -338,14 +368,13 @@ function EditorDiskon({ awal, studio }: { awal: Diskon[]; studio: Studio }) {
                 <Button type="button" variant="ghost" size="sm" className="ml-auto text-red-700"><Trash2 />Hapus</Button>
               </KonfirmasiHapus>
             </div>
-          </div>
+          </details>
         ))}
       </div>
-      <Button type="button" variant="outline" className="mt-4" onClick={() => setList([{ ...diskonBaru(), audience: studio }, ...list])}><Plus />Tambah diskon</Button>
-      <TombolSimpan s={s} onClick={() => {
-        const kosong = list.find((d) => !d.title.trim() || d.promoPrice <= 0 || d.end < d.start);
-        if (kosong) { s.setPesan("Lengkapi nama, harga promo, dan tanggal setiap diskon."); return; }
-        s.m.mutate({ key: "diskon", data: list });
+      <TombolSimpan s={s} disabled={!berubah} onClick={() => {
+        const valid = ggsDiscountListSchema.safeParse(list);
+        if (!valid.success) { s.setPesan("Lengkapi nama, label, harga promo, dan tanggal setiap diskon."); return; }
+        s.m.mutate({ key: "diskon", data: valid.data });
       }} />
     </section>
   );
